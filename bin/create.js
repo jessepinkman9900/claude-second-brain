@@ -983,7 +983,7 @@ async function cmdUpgrade(args) {
       p.log.warn(`Kept your edits to ${kept.join(", ")}. Compare with ${pc.cyan(`git diff --no-index ${join(brain.path, keptFiles[0].rel)} ${keptFiles[0].src}`)}, or run ${pc.cyan(`csb upgrade ${brain.name} --force`)} to take the new versions.`)
     }
     if (result.packageChanged) {
-      p.log.info(`package.json changed: run ${pc.cyan(`csb exec --brain ${brain.name} -- pnpm install`)}`)
+      p.log.info(`Dependencies changed: run ${pc.cyan(`csb exec --brain ${brain.name} -- pnpm install`)}`)
     }
     if (plan.inGit) {
       p.log.info(`Review with ${pc.cyan(`git -C ${toDisplayPath(brain.path)} status`)}, then commit (obsidian-git also commits it on its next sync).`)
@@ -1281,8 +1281,8 @@ function printHelp(topic = "top") {
       `  ${c("csb upgrade [<name>…] [--all] [--dry-run] [-y|--yes] [--force]")}`,
       "",
       "Updates the files csb ships with every brain: CLAUDE.md, AGENTS.md, the skills in",
-      ".claude/skills (and other agents' copies already in the vault), scripts/qmd,",
-      "package.json and mise.toml. Appends missing .gitignore lines, untracks the qmd",
+      ".claude/skills (and other agents' copies already in the vault), scripts/,",
+      "package.json, pnpm-workspace.yaml and mise.toml. Appends missing .gitignore lines, untracks the qmd",
       "index and per-device Obsidian files if git still tracks them, and updates the",
       "global skills. Never touches wiki/, raw-sources/ or README.md.",
       "",

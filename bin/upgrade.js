@@ -3,8 +3,8 @@
 //
 // What it manages:
 //   - Template files that ship with every brain and that the user is not
-//     expected to write in: the schema (CLAUDE.md, AGENTS.md), the qmd scripts,
-//     package.json / mise.toml, and every skill under .claude/skills plus the
+//     expected to write in: the schema (CLAUDE.md, AGENTS.md), everything under
+//     scripts/, package.json / pnpm-workspace.yaml / mise.toml, and every skill under .claude/skills plus the
 //     per-agent copies of vault-local skills (.agents/skills, .windsurf/skills, …)
 //     that already exist in the vault.
 //   - .gitignore: missing template lines are appended; nothing is removed.
@@ -31,15 +31,16 @@ import { dirname, join } from "path"
 export const MANIFEST_PATH = ".csb/manifest.json"
 
 // Template-owned files outside the skills dirs (paths relative to the vault).
+// Files that don't exist in this release's template are skipped.
 export const MANAGED_FILES = [
   "CLAUDE.md",
   "AGENTS.md",
   "package.json",
+  "pnpm-workspace.yaml",
   "mise.toml",
-  "scripts/qmd/setup.ts",
-  "scripts/qmd/reindex.ts",
-  "scripts/qmd/tsconfig.json",
 ]
+// Template dirs whose every file is template-owned (qmd, lint, … scripts).
+export const MANAGED_DIRS = ["scripts"]
 
 // Paths that must not be in git (machine-local or per-device). Matches the
 // template .gitignore; tracked copies from older brains get untracked.
@@ -91,6 +92,12 @@ export function managedEntries({ vault, template, localSkills, skillDirs = [] })
   const entries = MANAGED_FILES
     .filter(rel => existsSync(join(template, rel)))
     .map(rel => ({ rel, src: join(template, rel) }))
+  for (const dir of MANAGED_DIRS) {
+    if (!isDir(join(template, dir))) continue
+    for (const rel of listFiles(join(template, dir))) {
+      entries.push({ rel: `${dir}/${rel}`, src: join(template, dir, rel) })
+    }
+  }
 
   const tplSkills = join(template, ".claude", "skills")
   for (const rel of listFiles(tplSkills)) {
@@ -242,6 +249,6 @@ export async function applyUpgrade(plan, { overwrite = new Set() } = {}) {
   return {
     written,
     untracked,
-    packageChanged: written.includes("package.json"),
+    packageChanged: written.includes("package.json") || written.includes("pnpm-workspace.yaml"),
   }
 }
