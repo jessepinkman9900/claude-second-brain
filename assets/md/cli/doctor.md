@@ -13,7 +13,7 @@ csb doctor
 * Installed tools: `gh` (and its auth status), `mise` or `pnpm` 10+, and `wrangler` (optional).
 * A parseable `~/.claude-second-brain/config.toml`.
 * At least one registered brain, and a default brain that resolves.
-* For each brain: the `path` directory and the `qmd_index` file exist.
+* For each brain: the `path` directory and the `qmd_index` file exist, and its schema and vault skills are from this release (see [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade)).
 * Each global skill is installed in `~/.agents/skills` at this release's version.
 
 A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex).

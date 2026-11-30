@@ -8,7 +8,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 
 - [claude-second-brain: CLI for an AI-maintained Obsidian knowledge base](https://jessepinkman9900.github.io/claude-second-brain/index.md): claude-second-brain is an open-source CLI (npx claude-second-brain) that scaffolds a personal knowledge base: an Obsidian vault and git repo where your AI coding agent (Claude Code, Codex, Cursor, Copilot) maintains a cross-linked wiki with local qmd search.
 - [Getting Started](https://jessepinkman9900.github.io/claude-second-brain/getting-started.md): Install and set up claude-second-brain in three steps: scaffold a brain with npx claude-second-brain, generate qmd vector embeddings, and open the folder as an Obsidian vault synced with git.
-- [Commands](https://jessepinkman9900.github.io/claude-second-brain/cli.md): Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, and run csb doctor.
+- [Commands](https://jessepinkman9900.github.io/claude-second-brain/cli.md): Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, and run csb doctor.
 - [csb create](https://jessepinkman9900.github.io/claude-second-brain/cli/create.md): csb create makes a new claude-second-brain: scaffolds the vault, installs dependencies, registers qmd collections, sets up a GitHub or Cloudflare Artifacts remote, and installs agent skills.
 - [csb ls](https://jessepinkman9900.github.io/claude-second-brain/cli/ls.md): csb ls lists every claude-second-brain brain registered in config.toml with its path, creation date and git remote, and marks the default brain.
 - [csb use](https://jessepinkman9900.github.io/claude-second-brain/cli/use.md): csb use sets the default claude-second-brain brain, which path, qmd, exec and the global agent skills resolve when no brain is named.
@@ -20,6 +20,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb git-token](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token.md): csb git-token mints a new Cloudflare Artifacts git token for a claude-second-brain brain and saves it in the vault's .git/config so git push and pull work again.
 - [csb lint](https://jessepinkman9900.github.io/claude-second-brain/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
 - [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
+- [csb upgrade](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade.md): csb upgrade brings an existing claude-second-brain brain up to the installed release: schema, vault skills, qmd scripts, .gitignore and global skills, keeping your edits and notes.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -167,7 +168,7 @@ Open `~/.claude-second-brain/my-brain/` as a vault in Obsidian — the folder is
 
 Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
 
-See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/cli) for `ls`, `use`, `rm`, `path`, `qmd`, `exec`, `skills`, `git-token`, and `doctor` subcommands that manage and target specific brains.
+See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/cli) for `ls`, `use`, `rm`, `path`, `qmd`, `exec`, `skills`, `git-token`, `upgrade`, and `doctor` subcommands that manage and target specific brains.
 
 ## Access from anywhere
 
@@ -235,6 +236,7 @@ csb ls
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) brain.
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
+* [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -939,6 +941,117 @@ Displays help message.
 csb reindex --help
 ```
 
+<!-- Source: /cli/upgrade -->
+
+# csb upgrade
+
+Update existing brains to the release of `csb` you have installed.
+
+## Usage
+
+```bash
+csb upgrade [<name>…] [--all] [--dry-run] [-y|--yes] [--force]
+```
+
+A brain is a copy of the template from the release that created it. New releases change the schema (`CLAUDE.md`), the skills and the qmd scripts, but [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/cli/skills) only updates the global skills. `csb upgrade` updates the rest, shows you the plan first, and asks before it writes.
+
+```bash
+npm i -g claude-second-brain@latest
+csb upgrade --dry-run   # see what would change
+csb upgrade             # apply it (asks first)
+```
+
+## What it changes
+
+* **Template files**: `CLAUDE.md`, `AGENTS.md`, every skill in `.claude/skills/`, the vault-local skills in other agents' folders already in the vault (`.agents/skills/`, `.windsurf/skills/`, …), everything in `scripts/`, `package.json`, `pnpm-workspace.yaml` (pnpm's native-build allowlist) and `mise.toml`. Files new in a release, such as a new script, are added.
+* **`.gitignore`**: lines the template has and yours doesn't are appended. Nothing is removed.
+* **Git index**: if git still tracks the qmd index (`.qmd/`, `qmd.sqlite*`) or the per-device Obsidian files (`.obsidian/workspace.json`, `workspace-mobile.json`), they are removed from git with `git rm --cached`. The files stay on disk.
+* **Global skills**: `brain-ingest`, `brain-search` and `brain-refresh` in `~/.agents/skills` are updated if they're from another release, and re-linked for the agents that already have them.
+
+It never touches `wiki/`, `raw-sources/`, `README.md` or the rest of `.obsidian/`, and it doesn't commit. Review the changes with `git status`, then commit them, or let obsidian-git commit them on its next sync. If `package.json` or `pnpm-workspace.yaml` changed, run `csb exec -- pnpm install`.
+
+## Your edits are kept
+
+The plan marks each file:
+
+| Mark | Meaning |
+|---|---|
+| `~` | Unchanged since `csb` wrote it. Replaced with the new version. |
+| `+` | New in this release. Added. |
+| `!` | You edited it. Kept, unless you choose the new version. |
+| `-` | You deleted it. Left deleted. |
+| `=` | You kept your edits on an earlier run of this release. Not asked again. |
+
+To tell your edits apart from old template files, `csb` records what it shipped for each file in `.csb/manifest.json` inside the brain. Commit it with the vault so every device agrees. Brains created before this file existed are compared with the content git recorded when the file was first added, usually the scaffold's initial commit.
+
+In a terminal, `csb upgrade` asks about each file you edited: keep yours, take the new version, or show the diff first. Your old version stays in git history either way.
+
+## Arguments
+
+### name
+
+`string`
+
+Brains to upgrade. Defaults to the default brain. Also accepted as `--brain <name>`.
+
+```bash
+csb upgrade work personal
+```
+
+## Options
+
+### --all
+
+`boolean`
+
+Upgrade every registered brain.
+
+```bash
+csb upgrade --all
+```
+
+### -n, --dry-run
+
+`boolean`
+
+Show the plan and exit without changing anything.
+
+```bash
+csb upgrade --all --dry-run
+```
+
+### -y, --yes
+
+`boolean`
+
+Apply without asking. Files you edited are kept. Without a terminal (CI, scripts), `csb upgrade` only shows the plan unless you pass `--yes`.
+
+```bash
+csb upgrade --yes
+```
+
+### --force
+
+`boolean`
+
+Also replace files you edited with the new version, and upgrade a brain that a newer `csb` already upgraded. Without it, that brain is skipped so an older `csb` can't downgrade it.
+
+```bash
+csb upgrade --force
+```
+
+### -h, --help
+
+Displays help message.
+
+```bash
+csb upgrade --help
+```
+
+## Exit status
+
+Exits 1 when a brain is skipped: its folder is missing, or a newer `csb` upgraded it.
+
 <!-- Source: /cli/doctor -->
 
 # csb doctor
@@ -956,7 +1069,7 @@ csb doctor
 * Installed tools: `gh` (and its auth status), `mise` or `pnpm` 10+, and `wrangler` (optional).
 * A parseable `~/.claude-second-brain/config.toml`.
 * At least one registered brain, and a default brain that resolves.
-* For each brain: the `path` directory and the `qmd_index` file exist.
+* For each brain: the `path` directory and the `qmd_index` file exist, and its schema and vault skills are from this release (see [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade)).
 * Each global skill is installed in `~/.agents/skills` at this release's version.
 
 A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex).
@@ -1378,6 +1491,12 @@ npx claude-second-brain skills --agent codex,cursor,github-copilot
 ```
 
 See [Install skills for any agent](https://jessepinkman9900.github.io/claude-second-brain/cli/skills#install-skills-for-any-agent) for the full layout.
+
+The skill copies inside an existing brain (`.claude/skills/`, `.agents/skills/`, …) and its `CLAUDE.md` don't change when you upgrade the CLI. Update them with [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade), which keeps any skill you edited:
+
+```bash
+npx claude-second-brain upgrade
+```
 
 To pull in improvements from the latest template:
 
