@@ -1,0 +1,22 @@
+# pnpm settings for this vault. Packages below need their install scripts to
+# run (native builds for qmd's sqlite, llama.cpp bindings and tree-sitter).
+# pnpm 10 reads onlyBuiltDependencies; pnpm 11+ reads allowBuilds. Keep both
+# lists in sync.
+onlyBuiltDependencies:
+  - better-sqlite3
+  - esbuild
+  - node-llama-cpp
+  - tree-sitter-go
+  - tree-sitter-javascript
+  - tree-sitter-python
+  - tree-sitter-rust
+  - tree-sitter-typescript
+allowBuilds:
+  better-sqlite3: true
+  esbuild: true
+  node-llama-cpp: true
+  tree-sitter-go: true
+  tree-sitter-javascript: true
+  tree-sitter-python: true
+  tree-sitter-rust: true
+  tree-sitter-typescript: true

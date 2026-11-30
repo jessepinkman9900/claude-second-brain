@@ -66,7 +66,15 @@ jobs:
           check ".claude/skills/lint"                      "$VAULT/.claude/skills/lint"
           check "scripts/qmd/setup.ts"                     "$VAULT/scripts/qmd/setup.ts"
           check "scripts/qmd/reindex.ts"                   "$VAULT/scripts/qmd/reindex.ts"
+          check "scripts/lint/wiki-lint.js"                "$VAULT/scripts/lint/wiki-lint.js"
+          # The fresh wiki must lint clean.
+          if (cd "$VAULT" && node scripts/lint/wiki-lint.js > /dev/null); then
+            echo "PASS: wiki-lint passes on a fresh vault"
+          else
+            echo "FAIL: wiki-lint reported errors on a fresh vault"; fail=1
+          fi
           check "package.json"                             "$VAULT/package.json"
+          check "pnpm-workspace.yaml (build allowlist)"    "$VAULT/pnpm-workspace.yaml"
           check "CLAUDE.md"                                "$VAULT/CLAUDE.md"
           check "AGENTS.md (points non-Claude agents at CLAUDE.md)" "$VAULT/AGENTS.md"
           check "mise.toml"                                "$VAULT/mise.toml"
@@ -144,6 +152,20 @@ jobs:
             echo "PASS: csb use test-vault"
           else
             echo "FAIL: csb use test-vault exited non-zero"; fail=1
+          fi
+
+          # `csb lint` runs the wiki lint on the default brain (non-interactive) and on --path
+          if $CSB lint > /dev/null 2>&1 && $CSB lint --path "$VAULT" --json | grep -q '"errors": 0'; then
+            echo "PASS: csb lint (default brain and --path)"
+          else
+            echo "FAIL: csb lint reported errors or failed on a fresh vault"; fail=1
+          fi
+
+          # `csb reindex --help` (a real reindex downloads ~2GB of models, so only the help)
+          if $CSB reindex --help 2>/dev/null | grep -q 'qmd:reindex'; then
+            echo "PASS: csb reindex --help"
+          else
+            echo "FAIL: csb reindex --help"; fail=1
           fi
 
           # `csb path qmd` (positional) should match `csb path --qmd` (legacy)

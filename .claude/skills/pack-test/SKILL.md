@@ -69,6 +69,7 @@ ls $VAULT_A/wiki/ $VAULT_A/raw-sources/ $VAULT_A/.claude/skills/ $VAULT_A/script
 # Scripts use a relative .qmd path — no absolute path substitution
 grep "\.qmd/index\.sqlite" $VAULT_A/scripts/qmd/setup.ts
 grep "\.qmd/index\.sqlite" $VAULT_A/scripts/qmd/reindex.ts
+(cd $VAULT_A && node scripts/lint/wiki-lint.js)   # fresh wiki lints clean, exit 0
 
 # CLAUDE.md references the relative path too
 grep "INDEX_PATH=\.qmd/index\.sqlite" $VAULT_A/CLAUDE.md | head -1
@@ -227,6 +228,7 @@ $CSB skills --agent goose --copy > /dev/null
 | `~/.claude/skills/brain-{ingest,search,refresh}` | Symlinks to `~/.agents/skills/…` | |
 | `csb skills --agent windsurf,codex` | Windsurf symlinks + vault `.agents/skills/{lint,brain-rebuild}` | |
 | `scripts/qmd/{setup,reindex}.ts` | Present in both brains, DB hardcoded to `.qmd/index.sqlite` relative | |
+| `scripts/lint/wiki-lint.js` | Present; `node scripts/lint/wiki-lint.js` prints `0 errors` and exits 0 on the fresh wiki | |
 | `CLAUDE.md`, `AGENTS.md`, `mise.toml`, `package.json` | Present in both brains | |
 | `CLAUDE.md` INDEX_PATH | Relative `INDEX_PATH=.qmd/index.sqlite` (no absolute substitution) | |
 | No unpatched tokens | No `__QMD_PATH__`, `__CSB_CONFIG__`, `__BRAIN_NAME__` anywhere in vault | |
