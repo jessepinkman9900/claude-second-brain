@@ -190,6 +190,7 @@ This wraps `pnpm qmd:reindex` — you can also run that command directly if you'
 From anywhere (`csb` is the short alias — use `npx claude-second-brain` if not installed globally):
 
 ```bash
+csb create <name>                  # create another brain
 csb ls                             # list all brains (default marked with *)
 csb use <name>                     # switch the default brain
 csb rm <name>                      # remove a brain
