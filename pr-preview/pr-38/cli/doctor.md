@@ -16,6 +16,8 @@ csb doctor
 * For each brain: the `path` directory and the `qmd_index` file exist, and its schema and vault skills are from this release (see [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-38/cli/upgrade)).
 * Each global skill is installed in `~/.agents/skills` at this release's version.
 
+A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-38/cli/reindex).
+
 Each failed or warning check prints a `Fix:` hint with the exact command to run. Exits non-zero when a check fails.
 
 ## Options
