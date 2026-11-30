@@ -54,6 +54,7 @@ csb ls
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/remotes/cloudflare-artifacts) brain.
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
+* [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
