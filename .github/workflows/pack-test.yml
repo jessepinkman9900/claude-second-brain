@@ -74,6 +74,7 @@ jobs:
             echo "FAIL: wiki-lint reported errors on a fresh vault"; fail=1
           fi
           check "package.json"                             "$VAULT/package.json"
+          check "pnpm-workspace.yaml (build allowlist)"    "$VAULT/pnpm-workspace.yaml"
           check "CLAUDE.md"                                "$VAULT/CLAUDE.md"
           check "AGENTS.md (points non-Claude agents at CLAUDE.md)" "$VAULT/AGENTS.md"
           check "mise.toml"                                "$VAULT/mise.toml"
