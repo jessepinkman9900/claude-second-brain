@@ -93,8 +93,16 @@ updated: YYYY-MM-DD
 
 Run this workflow whenever the user adds a new source. Do not skip steps.
 
+**Step 0 — Check the log**
+- `wiki/log.md` records what has been ingested. Each ingest entry has a `source:` line with the source's path and a 12-character SHA-256 of its content (see Step 9).
+- For a file: hash it (`shasum -a 256 <file> | cut -c1-12`) and find the latest `source: <path> |` line in the log. For a URL: find the latest line ending `| url: <url>`.
+- No entry: new source, continue. Same hash (or any match, for a URL): already ingested, tell the user and stop. Different hash: the file changed, ingest it as an update.
+- If the user says "force" or "reingest", ingest as an update even when unchanged.
+- An update reuses the existing `wiki/sources/` page from the log entry, revises it and the pages it touched, and logs a `reingest` entry.
+- "Ingest everything new" runs this check over every file in `raw-sources/` and ingests the new and changed ones one at a time.
+
 **Step 1 — Read the source**
-- If URL: fetch and read the full content.
+- If URL: fetch the full content and save it as a new file in `raw-sources/articles/[slug].md`, with `source_url`, `title` and `fetched` frontmatter, so the original survives. Never overwrite an existing file there; add the date to the name instead. Then ingest that file.
 - If file in `raw-sources/`: read it with the Read tool.
 - If pasted text: treat as the source.
 
@@ -133,7 +141,13 @@ Run this workflow whenever the user adds a new source. Do not skip steps.
   ## [YYYY-MM-DD] ingest | Source Title
 
   [[wiki/sources/slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
+  source: raw-sources/articles/my-article.md | hash: 1a2b3c4d5e6f
   ```
+- Use `reingest` instead of `ingest` for an update. Add ` | url: <url>` to the `source:` line for a saved web page. For pasted text write `source: pasted | hash: -`.
+
+**Step 10 — Commit**
+- If the vault is a git repo, commit just this ingest: `git add -- wiki <source file>` then `git commit -m "ingest: Source Title" -- wiki <source file>` (`reingest:` for an update). This makes each ingest easy to review or undo with `git revert`.
+- Don't push; obsidian-git or the user does that.
 
 ---
 
@@ -199,7 +213,7 @@ N issues found, N fixed. [Brief summary of notable findings.]
 
 ## Hard Rules
 
-1. **Never modify anything in `raw-sources/`**. These are immutable raw inputs.
+1. **Never modify anything in `raw-sources/`**. These are immutable raw inputs. The only write allowed there is saving a fetched URL as a new file during ingest.
 2. **Never touch existing vault files** (daily-notes, misc, ideas, root-level .md files, .obsidian/). The wiki lives only in `wiki/`.
 3. **Always append to `wiki/log.md`** — never overwrite it.
 4. **One source summary per ingested source** in `wiki/sources/`. Never merge two sources into one summary page.
