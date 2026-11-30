@@ -11,6 +11,7 @@ import {
   AGENTS, AGENT_IDS, CANONICAL_GLOBAL_DIR, detectAgents,
   installProjectSkills, linkGlobalSkill, parseAgentFlags, resolveAgents, writeCanonicalSkill,
 } from "./agents.js"
+import { applyUpgrade, compareVersions, managedEntries, planHasChanges, planUpgrade, readManifest, writeManifest } from "./upgrade.js"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const TEMPLATE = join(__dirname, "../template")
@@ -547,6 +548,8 @@ const GLOBAL_SKILLS = ["brain-ingest", "brain-search", "brain-refresh"]
 const LOCAL_SKILLS = readdirSync(join(TEMPLATE, ".claude", "skills"), { withFileTypes: true })
   .filter(d => d.isDirectory() && !GLOBAL_SKILLS.includes(d.name))
   .map(d => d.name)
+// Every agent's project skills dir, for keeping vault-local skill copies current.
+const PROJECT_SKILL_DIRS = [...new Set(AGENT_IDS.map(id => AGENTS[id].skillsDir))]
 const CANONICAL_PROJECT_DIR_LABEL = ".agents/skills (project) and ~/.agents/skills (global)"
 
 async function readSkillVersion(skillDir) {
@@ -849,6 +852,166 @@ async function cmdSkills(args) {
   p.outro("done")
 }
 
+// Show a file's diff against the template version with git (works outside repos).
+async function showTemplateDiff(vaultFile, templateFile) {
+  spawnSync("git", ["--no-pager", "diff", "--no-index", "--", vaultFile, templateFile], { stdio: "inherit" })
+}
+
+const UPGRADE_LABELS = {
+  add: f => `${pc.green("+")} ${f.rel} ${pc.dim("(new)")}`,
+  update: f => `${pc.cyan("~")} ${f.rel}`,
+  conflict: f => `${pc.yellow("!")} ${f.rel} ${pc.dim("(you edited it)")}`,
+  deleted: f => `${pc.dim("-")} ${pc.dim(`${f.rel} (you removed it, left removed)`)}`,
+  kept: f => `${pc.dim("=")} ${pc.dim(`${f.rel} (your edits, kept earlier)`)}`,
+}
+
+function describeUpgradePlan(plan) {
+  const lines = []
+  for (const status of ["update", "add", "conflict", "kept", "deleted"]) {
+    for (const f of plan.files.filter(f => f.status === status)) lines.push(UPGRADE_LABELS[status](f))
+  }
+  if (plan.gitignore.length > 0) {
+    lines.push(`${pc.cyan("~")} .gitignore ${pc.dim(`(append ${plan.gitignore.join(", ")})`)}`)
+  }
+  if (plan.untrack.length > 0) {
+    const shown = plan.untrack.slice(0, 3).join(", ") + (plan.untrack.length > 3 ? `, … ${plan.untrack.length - 3} more` : "")
+    lines.push(`${pc.cyan("~")} stop tracking in git ${pc.dim(`(files stay on disk): ${shown}`)}`)
+  }
+  if (!plan.hasManifest) lines.push(`${pc.green("+")} ${pc.dim(".csb/manifest.json (records what csb shipped, for future upgrades)")}`)
+  return lines
+}
+
+// `csb upgrade [<name>…] [--all] [--dry-run] [-y|--yes] [--force]`
+async function cmdUpgrade(args) {
+  let all = false, dryRun = false, yes = false, force = false
+  const names = []
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === "--all") all = true
+    else if (a === "--dry-run" || a === "-n") dryRun = true
+    else if (a === "-y" || a === "--yes") yes = true
+    else if (a === "--force") force = true
+    else if (a === "--brain") { names.push(brainFlagValue(args, i)); i++ }
+    else if (!a.startsWith("-")) names.push(a)
+    else throw new Error(`Unknown option: ${a}. Run \`csb upgrade --help\`.`)
+  }
+  if (all && names.length > 0) throw new Error("Pass brain names or --all, not both.")
+
+  const isInteractive = Boolean(process.stdin.isTTY)
+  if (!dryRun && !yes && !isInteractive) {
+    dryRun = true
+    process.stderr.write(`${pc.yellow("note:")} not a terminal, showing the plan only. Re-run with --yes to apply.\n`)
+  }
+  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
+
+  let brains
+  if (all) {
+    const { brains: registered } = await readConfigStatus()
+    if (registered.length === 0) throw new Error(`No brains registered in ${CSB_CONFIG}.`)
+    brains = registered
+  } else if (names.length > 0) {
+    brains = []
+    for (const n of names) brains.push(await resolveBrain(n))
+  } else {
+    brains = [await resolveBrain(null)]
+  }
+
+  p.intro(`${pc.bgCyan(pc.black(" csb upgrade "))} v${version}${dryRun ? pc.dim("  (dry run)") : ""}`)
+  let failed = 0
+
+  for (const brain of brains) {
+    try {
+      await access(brain.path)
+    } catch {
+      failed++
+      p.log.error(`${brain.name}: path missing (${toDisplayPath(brain.path)}). Skipped.`)
+      continue
+    }
+    const plan = planUpgrade({
+      vault: brain.path, template: TEMPLATE, version, localSkills: LOCAL_SKILLS, skillDirs: PROJECT_SKILL_DIRS,
+    })
+    const from = plan.fromVersion ? `v${plan.fromVersion}` : "unknown version"
+    if (plan.newerVault && !force) {
+      failed++
+      p.log.warn(`${pc.cyan(brain.name)} was upgraded by csb v${plan.fromVersion}, newer than this v${version}. Update csb (${pc.cyan("npm i -g claude-second-brain@latest")}) or pass --force. Skipped.`)
+      continue
+    }
+    const forceKept = force && plan.files.some(f => f.status === "kept")
+    if (!planHasChanges(plan) && !forceKept) {
+      p.log.success(`${pc.cyan(brain.name)} is up to date (v${version})`)
+      continue
+    }
+    p.note(describeUpgradePlan(plan).join("\n") || pc.dim("only the recorded version changes"), `${brain.name}: ${from} → v${version}`)
+    if (dryRun) continue
+
+    if (!yes) {
+      const ok = await p.confirm({ message: `Apply these changes to ${brain.name}?`, initialValue: true })
+      if (p.isCancel(ok) || !ok) { p.log.info(`${brain.name}: skipped`); continue }
+    }
+
+    const overwrite = new Set()
+    for (const f of plan.files.filter(f => f.status === "conflict" || f.status === "kept")) {
+      if (force) { overwrite.add(f.rel); continue }
+      if (f.status === "kept") continue
+      if (yes || !isInteractive) continue
+      for (;;) {
+        const choice = await p.select({
+          message: `You edited ${f.rel}. Keep your version or take v${version}'s?`,
+          options: [
+            { value: "keep", label: "Keep mine", hint: "default" },
+            { value: "take", label: `Take v${version}'s`, hint: "your edits stay in git history" },
+            { value: "diff", label: "Show the diff first" },
+          ],
+          initialValue: "keep",
+        })
+        if (p.isCancel(choice) || choice === "keep") break
+        if (choice === "take") { overwrite.add(f.rel); break }
+        await showTemplateDiff(join(brain.path, f.rel), f.src)
+      }
+    }
+
+    const result = await applyUpgrade(plan, { overwrite })
+    const keptFiles = plan.files.filter(f => f.status === "conflict" && !overwrite.has(f.rel))
+    const kept = keptFiles.map(f => f.rel)
+    const summary = [
+      `${result.written.length} file${result.written.length === 1 ? "" : "s"} updated`,
+      plan.gitignore.length ? ".gitignore extended" : null,
+      result.untracked.length ? `${result.untracked.length} untracked` : null,
+    ].filter(Boolean).join(", ")
+    p.log.success(`${pc.cyan(brain.name)} upgraded to v${version}: ${summary}`)
+    if (kept.length > 0) {
+      p.log.warn(`Kept your edits to ${kept.join(", ")}. Compare with ${pc.cyan(`git diff --no-index ${join(brain.path, keptFiles[0].rel)} ${keptFiles[0].src}`)}, or run ${pc.cyan(`csb upgrade ${brain.name} --force`)} to take the new versions.`)
+    }
+    if (result.packageChanged) {
+      p.log.info(`package.json changed: run ${pc.cyan(`csb exec --brain ${brain.name} -- pnpm install`)}`)
+    }
+    if (plan.inGit) {
+      p.log.info(`Review with ${pc.cyan(`git -C ${toDisplayPath(brain.path)} status`)}, then commit (obsidian-git also commits it on its next sync).`)
+    }
+  }
+
+  // Global skills are shared by every brain: refresh them once.
+  const outdated = []
+  for (const name of GLOBAL_SKILLS) {
+    const v = await readInstalledGlobalVersion(name)
+    if (v !== version) outdated.push(`${name} ${pc.dim(v ? `v${v}` : "not installed")}`)
+  }
+  if (outdated.length > 0) {
+    if (dryRun) {
+      p.log.info(`Global skills to update to v${version}: ${outdated.join(", ")}`)
+    } else {
+      // Re-link for agents that already have the skills; universal agents read ~/.agents/skills.
+      const agents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
+        && GLOBAL_SKILLS.some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
+      const result = await installGlobalSkills({ isInteractive: false, agents })
+      p.log.success(`Global skills ${globalSkillSummary(result)} ${pc.dim(`(${toDisplayPath(CANONICAL_GLOBAL_DIR)})`)}`)
+    }
+  }
+
+  p.outro(dryRun ? "Dry run: nothing was changed." : failed > 0 ? pc.yellow(`${failed} brain${failed === 1 ? "" : "s"} skipped`) : "done")
+  if (failed > 0) process.exitCode = 1
+}
+
 function parseConfig(content) {
   if (!content) return { defaultBrain: null, brains: [], header: "" }
   const blocks = content.split(/\n(?=\[\[brains\]\])/)
@@ -909,6 +1072,7 @@ function printHelp(topic = "top") {
         `  ${c("csb git-token [<name>]")}           renew a Cloudflare Artifacts git token`,
         `  ${c("csb lint [<name>…] [--path <dir>]")} check wikis for broken links and orphans`,
         `  ${c("csb reindex [<name>…] [--path <dir>]")}  refresh the qmd search index`,
+        `  ${c("csb upgrade [<name>…|--all]")}      update a brain's schema, skills and scripts`,
         `  ${c("csb doctor")}                       verify your setup and suggest fixes`,
         `  ${c("csb help [<command>]")}             show help for a command`,
         "",
@@ -1109,6 +1273,28 @@ function printHelp(topic = "top") {
       `  ${c("--ttl <duration>")}  token lifetime: seconds or 12h / 90d / 1y (default 90d, max 1y)`,
       `  ${c("--read")}           read-only token instead of write`,
       `  ${c("--print")}          print the token instead of saving it to .git/config`,
+    ].join("\n")),
+    upgrade: () => console.log([
+      `${pc.bold("csb upgrade")} — update existing brains to this release (v${version})`,
+      "",
+      "Usage:",
+      `  ${c("csb upgrade [<name>…] [--all] [--dry-run] [-y|--yes] [--force]")}`,
+      "",
+      "Updates the files csb ships with every brain: CLAUDE.md, AGENTS.md, the skills in",
+      ".claude/skills (and other agents' copies already in the vault), scripts/qmd,",
+      "package.json and mise.toml. Appends missing .gitignore lines, untracks the qmd",
+      "index and per-device Obsidian files if git still tracks them, and updates the",
+      "global skills. Never touches wiki/, raw-sources/ or README.md.",
+      "",
+      `A file you edited is kept and reported as a conflict. ${pc.dim(".csb/manifest.json")} records`,
+      "what csb last shipped so it can tell your edits apart from old template files.",
+      "",
+      "Options:",
+      `  ${c("<name>…")}      brains to upgrade (default: the default brain)`,
+      `  ${c("--all")}        upgrade every registered brain`,
+      `  ${c("--dry-run")}    show what would change and exit`,
+      `  ${c("-y, --yes")}    apply without asking (required when not in a terminal)`,
+      `  ${c("--force")}      also overwrite files you edited, and allow downgrades`,
     ].join("\n")),
     doctor: () => console.log([
       `${pc.bold("csb doctor")} — verify your setup and suggest fixes`,
@@ -1499,6 +1685,18 @@ async function cmdDoctor() {
         } catch {
           warnings++
           lines.push(warn(`qmd index missing: ${toDisplayPath(b.qmd_index)}`, `csb reindex ${b.name}`))
+        }
+        const vaultVersion = readManifest(b.path)?.version
+        if (!existsSync(b.path)) {
+          // path failure already reported above
+        } else if (!vaultVersion) {
+          warnings++
+          lines.push(warn("no .csb/manifest.json: schema and vault skills may predate this release", `csb upgrade ${b.name}`))
+        } else if (compareVersions(vaultVersion, version) < 0) {
+          warnings++
+          lines.push(warn(`schema and vault skills are v${vaultVersion} (this release is v${version})`, `csb upgrade ${b.name}`))
+        } else {
+          lines.push(ok(`schema and vault skills v${vaultVersion}`))
         }
       }
     }
@@ -1938,6 +2136,9 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
   if (projectDirs.length > 0) {
     p.log.step(`Vault skills copied to ${projectDirs.map(d => pc.dim(d)).join(", ")}`)
   }
+  // Baseline for `csb upgrade`: what this release shipped, so later upgrades
+  // can tell the user's edits apart from untouched template files.
+  await writeManifest(targetDir, managedEntries({ vault: targetDir, template: TEMPLATE, localSkills: LOCAL_SKILLS, skillDirs: PROJECT_SKILL_DIRS }), version)
 
   // Install global skills (version-aware — prompts to update when versions differ)
   spin.start("Installing global skills")
@@ -2081,6 +2282,7 @@ const SUBCOMMANDS = new Set([
   "reindex",
   "skills",
   "git-token",
+  "upgrade",
 ])
 // Words a brain can't be named: every subcommand and alias, plus a few
 // likely future ones, so `csb <name>` never shadows a command.
@@ -2156,6 +2358,10 @@ async function main() {
   }
   if (cmd === "skills") {
     await cmdSkills(rest)
+    return
+  }
+  if (cmd === "upgrade") {
+    await cmdUpgrade(rest)
     return
   }
   // `csb create [<name>] [--agent <ids>] [--copy]`, or the `csb [<name>] …` shortcut

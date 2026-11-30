@@ -29,6 +29,12 @@ npx claude-second-brain skills --agent codex,cursor,github-copilot
 
 See [Install skills for any agent](/cli/skills#install-skills-for-any-agent) for the full layout.
 
+The skill copies inside an existing brain (`.claude/skills/`, `.agents/skills/`, …) and its `CLAUDE.md` don't change when you upgrade the CLI. Update them with [`csb upgrade`](/cli/upgrade), which keeps any skill you edited:
+
+```bash
+npx claude-second-brain upgrade
+```
+
 To pull in improvements from the latest template:
 
 ```bash

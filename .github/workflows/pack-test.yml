@@ -78,6 +78,7 @@ jobs:
           check "CLAUDE.md"                                "$VAULT/CLAUDE.md"
           check "AGENTS.md (points non-Claude agents at CLAUDE.md)" "$VAULT/AGENTS.md"
           check "mise.toml"                                "$VAULT/mise.toml"
+          check ".csb/manifest.json (baseline for csb upgrade)" "$VAULT/.csb/manifest.json"
           check ".qmd/index.sqlite (qmd:setup succeeded)"  "$VAULT/.qmd/index.sqlite"
           check "~/.claude-second-brain/config.toml"            "$HOME/.claude-second-brain/config.toml"
           check "~/.claude/skills/brain-ingest/SKILL.md"        "$HOME/.claude/skills/brain-ingest/SKILL.md"
@@ -188,6 +189,13 @@ jobs:
             echo "PASS: csb doctor exits 0"
           else
             echo "FAIL: csb doctor exited non-zero on fresh scaffold"; fail=1
+          fi
+
+          # `csb upgrade` on a brain from this same release has nothing to do
+          if $CSB upgrade --yes 2>&1 | grep -q "up to date"; then
+            echo "PASS: csb upgrade --yes is a no-op on a fresh brain"
+          else
+            echo "FAIL: csb upgrade --yes changed a fresh brain"; fail=1
           fi
 
           # `csb skills` installs for more agents: windsurf (symlink), goose (--copy),
