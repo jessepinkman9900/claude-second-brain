@@ -1,12 +1,14 @@
-# csb
+# csb create
 
 Create a new brain.
 
 ## Usage
 
 ```bash
-csb [<name>] [--agent <ids>] [--copy]
+csb create [<name>] [--agent <ids>] [--copy]
 ```
+
+`csb <name>` is a shortcut for `csb create <name>`, and plain `csb` is the same as `csb create`.
 
 Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnpm qmd:setup` and `git init`, and registers it in `~/.claude-second-brain/config.toml`. The first brain you create becomes the default.
 
@@ -16,10 +18,10 @@ Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnp
 
 `string`
 
-Name of the brain. Skips the name prompt. Defaults to `my-brain` when you accept the prompt's suggestion.
+Name of the brain. Skips the name prompt. Defaults to `my-brain` when you accept the prompt's suggestion. A name can't be a `csb` command (`ls`, `lint`, `create`, …), so `csb create lint` stops with an error instead of making a brain called `lint`.
 
 ```bash
-csb my-brain
+csb create my-brain
 ```
 
 ## Options
@@ -31,7 +33,7 @@ csb my-brain
 Agents to install skills for, comma-separated, or `all`. Also read from `CSB_AGENTS`. Without it, the CLI prompts (interactive) or uses Claude Code plus every detected agent (non-interactive). See [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/cli/skills) for the agent IDs.
 
 ```bash
-csb my-brain --agent claude-code,codex
+csb create my-brain --agent claude-code,codex
 ```
 
 ### --copy
@@ -41,7 +43,7 @@ csb my-brain --agent claude-code,codex
 Copy skills into each agent's folder instead of symlinking them to `~/.agents/skills`.
 
 ```bash
-csb my-brain --copy
+csb create my-brain --copy
 ```
 
 ### -h, --help
@@ -49,7 +51,7 @@ csb my-brain --copy
 Displays help message.
 
 ```bash
-csb --help
+csb create --help
 ```
 
 ## Prompts
