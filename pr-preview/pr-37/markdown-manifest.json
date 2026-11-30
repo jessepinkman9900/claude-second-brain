@@ -2,11 +2,12 @@
   "version": 1,
   "files": {
     "/404.md": "072204d18f394c85e90cf2edd53f82d96f64b6a1a775a156619bfaca9df694a0",
-    "/cli.md": "99a65ca7c7f7198453028a134481aabd38a40b1981536eb0c91c02a068c2c1f5",
+    "/cli.md": "08764fe5eae499374874c2e58f35d49f14a56a2618d627ec3b511587d2422307",
     "/cli/create.md": "8c35776211c82695389dde3f7ab6b90a95739ce9426dd30d92264050a5752ae6",
     "/cli/doctor.md": "76457fb09c853928175b30984199d73b033f9ca1ae88b4ee825683856d08b179",
     "/cli/exec.md": "470769c15b12f42441f6dd7a2b0ab7da49f1b52db8404b2b82e3c6c1354b18c0",
     "/cli/git-token.md": "d9f9ca99fe0c6052bb8b4805e652045232eae35fe926ca59e41a6667f9c8384c",
+    "/cli/lint.md": "14fab0422931a6bc0da2dea4b5984ad75f0356a4c5301e477725659142d05e20",
     "/cli/ls.md": "eb5a9a29ef904350ebc0383658a88e806a08a669389d1d45d6f143adaf75e26b",
     "/cli/path.md": "ca1a4dabaacfc8c0be1ffd642f74b778768521825b28d46d343d0bc18d3d6116",
     "/cli/qmd.md": "c668d0c6ccd3b44fb1d202d07ea239f26d661009892ec3bb9c542c07509f7c05",
@@ -20,8 +21,8 @@
     "/integrations/icloud.md": "8636c3eb0fbc6155217ccdac1f235710c1c8862a075310fcd9aa7ab027aa569c",
     "/integrations/obsidian-git.md": "dfd093d4bc67d888e1ec354dd68b8d737bce8fe852062bd659cb4c97b0b94f6e",
     "/integrations/obsidian.md": "0010ea4f25359bd9f79e1b8bef6575a37764610b3c4370c23dced29f177752fe",
-    "/llms-full.txt": "4739ecca588f87d638a7734d4c8238d658fc17daee29c805b0f5e9f16bfb06c7",
-    "/llms.txt": "81a7e84e49a8fd2d09329d3f41461bb73a877c2a85b9a28470539125fd4f4dae",
+    "/llms-full.txt": "59da8fa113409d3f2495199732be3d1834786d1e61f11611783b6db077713d95",
+    "/llms.txt": "2f54e0a85eada6738907898447efc53949933c1e9760dda1339d0a9bc2df8b90",
     "/remotes/cloudflare-artifacts.md": "a5dc4e316ff5475e47b847a0bec97b1a0a74134dea329941e492275ea5ad4816",
     "/remotes/github.md": "67bdd3f3b7a2386e7e434b7b6702aaabdd7356a09ffd3ad960b2f996d39776b3",
     "/ship-log.md": "3967b945fefce0b748e3351055c1003920a43eb89ce17f9106e8fac2b966f17e",
@@ -30,6 +31,6 @@
     "/skills/brain-rebuild.md": "db52dfc98e57fc9254f14c7e9a407cfcb2b2f8de5b52ed438862523b46afb12f",
     "/skills/brain-refresh.md": "fd794fece13c7be499fefa5641869d4f9a4fdce4a56418d1372102391049d0e2",
     "/skills/brain-search.md": "c9809229f0905893afcdd7d94c548c8ef76e011459144a85a085140898b4181c",
-    "/skills/lint.md": "117f140d00c7de3602c83e0020a38e86a854d57b01a8c0db657f08280b0ed71f"
+    "/skills/lint.md": "8fb72c5ea15cc095787964091824c058ab52fabcd9632d6110f776e40351ec0a"
   }
 }

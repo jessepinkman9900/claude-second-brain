@@ -18,6 +18,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb exec](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/exec.md): csb exec runs any command inside the default or a named claude-second-brain brain's directory with INDEX_PATH set, for vault-local scripts like pnpm qmd:reindex.
 - [csb skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/skills.md): csb skills installs or updates the claude-second-brain Agent Skills for Claude Code, Codex, Cursor, GitHub Copilot and 11 more agents, using the same layout as npx skills.
 - [csb git-token](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/git-token.md): csb git-token mints a new Cloudflare Artifacts git token for a claude-second-brain brain and saves it in the vault's .git/config so git push and pull work again.
+- [csb lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -231,6 +232,7 @@ csb ls
 * [`csb exec -- <cmd…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/exec): Run a command inside the default (or named) brain's directory.
 * [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/remotes/cloudflare-artifacts) brain.
+* [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -819,6 +821,72 @@ Displays help message.
 csb git-token --help
 ```
 
+<!-- Source: /cli/lint -->
+
+# csb lint
+
+Check a wiki for broken links, orphan pages and bad frontmatter, from any directory.
+
+## Usage
+
+```bash
+csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]
+```
+
+With no target, `csb lint` shows a multi-select of your registered brains with the default brain preselected, and lints each one you pick. When there's no terminal to prompt in, or with `--json`, it lints the default brain.
+
+It runs each vault's own `scripts/lint/wiki-lint.js`, the same script as `pnpm lint:wiki` inside the vault and the first step of [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/skills/lint). Vaults scaffolded before the script existed use the copy bundled with the CLI.
+
+## Checks
+
+| Check | Severity | What it finds |
+|-------|----------|---------------|
+| `broken-link` | error | A `[[wikilink]]` that points to no file in the vault. |
+| `frontmatter` | error | A page with no frontmatter, or a missing or invalid `type` or `updated`. |
+| `orphan` | warning | A page no other wiki page links to. |
+| `short-link` | warning | A link that only resolves by bare name, not the full `[[wiki/...]]` path. |
+| `contradiction` | info | An open `[!WARNING] Contradiction` callout. |
+
+Exits 0 when no target has errors, 1 when any target has errors, and 2 on bad usage or a folder with no `wiki/`.
+
+## Options
+
+### `<name>`, --brain \<name>
+
+Lint a registered brain. Repeat to lint several.
+
+```bash
+csb lint work personal
+```
+
+### --path \<dir>
+
+Lint any vault folder, registered or not. Repeatable. `--vault` is an alias.
+
+```bash
+csb lint --path ~/notes/my-vault
+```
+
+### --all
+
+Lint every registered brain.
+
+### --json
+
+Print a JSON report with `summary`, `issues` and `missingPages`. With several targets, prints an array of `{ target, path, exitCode, report }`.
+
+```bash
+csb lint --all --json
+```
+
+### -h, --help
+
+Displays help message.
+
+```bash
+csb lint --help
+```
+
 <!-- Source: /cli/doctor -->
 
 # csb doctor
@@ -1375,7 +1443,8 @@ Reports on:
 The mechanical checks run as a plain Node script with no dependencies, so the agent doesn't have to read every page to find broken links or orphans. `/lint` runs it first and works from its JSON output. You can run it yourself from the vault root:
 
 ```bash
-pnpm lint:wiki                            # readable report
+csb lint                                  # from anywhere; pick brains or pass --path
+pnpm lint:wiki                            # readable report, inside the vault
 node scripts/lint/wiki-lint.js --json     # JSON, what /lint reads
 ```
 

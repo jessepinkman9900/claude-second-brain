@@ -16,7 +16,8 @@ Reports on:
 The mechanical checks run as a plain Node script with no dependencies, so the agent doesn't have to read every page to find broken links or orphans. `/lint` runs it first and works from its JSON output. You can run it yourself from the vault root:
 
 ```bash
-pnpm lint:wiki                            # readable report
+csb lint                                  # from anywhere; pick brains or pass --path
+pnpm lint:wiki                            # readable report, inside the vault
 node scripts/lint/wiki-lint.js --json     # JSON, what /lint reads
 ```
 
