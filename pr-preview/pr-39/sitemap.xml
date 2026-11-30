@@ -2,114 +2,122 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/create</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/doctor</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/exec</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/git-token</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/lint</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/ls</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/path</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/qmd</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex</loc>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/rm</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/skills</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/use</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/concepts/how-it-works</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/concepts/schema</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/getting-started</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/icloud</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/obsidian</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/obsidian-git</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/remotes/cloudflare-artifacts</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/remotes/github</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/ship-log</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-ingest</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-rebuild</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-refresh</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-remember</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-search</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/lint</loc>
-    <lastmod>2026-11-29</lastmod>
+    <lastmod>2026-11-30</lastmod>
   </url>
 </urlset>

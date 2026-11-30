@@ -52,6 +52,8 @@ csb ls
 * [`csb exec -- <cmd…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/exec): Run a command inside the default (or named) brain's directory.
 * [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/remotes/cloudflare-artifacts) brain.
+* [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
+* [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.

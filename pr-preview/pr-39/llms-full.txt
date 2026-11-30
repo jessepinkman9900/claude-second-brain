@@ -18,6 +18,8 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb exec](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/exec.md): csb exec runs any command inside the default or a named claude-second-brain brain's directory with INDEX_PATH set, for vault-local scripts like pnpm qmd:reindex.
 - [csb skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/skills.md): csb skills installs or updates the claude-second-brain Agent Skills for Claude Code, Codex, Cursor, GitHub Copilot and 11 more agents, using the same layout as npx skills.
 - [csb git-token](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/git-token.md): csb git-token mints a new Cloudflare Artifacts git token for a claude-second-brain brain and saves it in the vault's .git/config so git push and pull work again.
+- [csb lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
+- [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -27,7 +29,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/obsidian-git.md): How the obsidian-git plugin bundled with every claude-second-brain vault auto-commits, pulls and pushes your notes, which settings it ships with, and how to change them.
 - [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/icloud.md): Read your claude-second-brain wiki on iPhone and iPad through iCloud Drive: keep a second clone in Obsidian's iCloud folder that obsidian-git on your Mac keeps in sync, with git kept out of iCloud.
 - [Skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills.md): The Agent Skills that run the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ingest, remember, search, refresh, rebuild and lint, plus how to install and update them.
-- [/brain-ingest](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-ingest.md): The /brain-ingest skill: read a new source, write a source summary page, update affected topic and entity pages, flag contradictions, and log the change.
+- [/brain-ingest](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-ingest.md): The /brain-ingest skill: check the log so nothing is ingested twice, read a new source or URL, write a source summary page, update affected pages, flag contradictions, log it, and commit.
 - [/brain-remember](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-remember.md): The /brain-remember skill: save the decisions, learnings and open questions from the current agent conversation into the wiki as a conversation source page, then fold them into related pages.
 - [/brain-search](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-search.md): The /brain-search skill: query the wiki with qmd hybrid search, read the top pages, answer with [[wikilink]] citations, and optionally file the answer as a Q&A page.
 - [/brain-refresh](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-refresh.md): The /brain-refresh skill: rescan the vault and regenerate qmd embeddings for new or changed files, or re-embed everything with force.
@@ -144,7 +146,7 @@ Creates the brain at `~/.claude-second-brain/my-brain/`, registers it in `~/.cla
 ## Step 2 — Generate vector embeddings
 
 ```bash
-cd ~/.claude-second-brain/my-brain && pnpm qmd:reindex
+csb reindex my-brain    # or: npx claude-second-brain reindex my-brain
 ```
 
 Generates local vector embeddings. First run downloads ~2GB of GGUF models — once.
@@ -232,6 +234,8 @@ csb ls
 * [`csb exec -- <cmd…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/exec): Run a command inside the default (or named) brain's directory.
 * [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/remotes/cloudflare-artifacts) brain.
+* [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
+* [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -820,6 +824,120 @@ Displays help message.
 csb git-token --help
 ```
 
+<!-- Source: /cli/lint -->
+
+# csb lint
+
+Check a wiki for broken links, orphan pages and bad frontmatter, from any directory.
+
+## Usage
+
+```bash
+csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]
+```
+
+With no target, `csb lint` shows a multi-select of your registered brains with the default brain preselected, and lints each one you pick. When there's no terminal to prompt in, or with `--json`, it lints the default brain.
+
+It's a thin wrapper: it runs `pnpm lint:wiki` inside each vault (passing `--json` through), the same script [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/lint) starts with. Vaults scaffolded before `lint:wiki` existed use the copy bundled with the CLI.
+
+## Checks
+
+| Check | Severity | What it finds |
+|-------|----------|---------------|
+| `broken-link` | error | A `[[wikilink]]` that points to no file in the vault. |
+| `frontmatter` | error | A page with no frontmatter, or a missing or invalid `type` or `updated`. |
+| `orphan` | warning | A page no other wiki page links to. |
+| `short-link` | warning | A link that only resolves by bare name, not the full `[[wiki/...]]` path. |
+| `contradiction` | info | An open `[!WARNING] Contradiction` callout. |
+
+Exits 0 when no target has errors, 1 when any target has errors, and 2 on bad usage or a folder with no `wiki/`.
+
+## Options
+
+### `<name>`, --brain \<name>
+
+Lint a registered brain. Repeat to lint several.
+
+```bash
+csb lint work personal
+```
+
+### --path \<dir>
+
+Lint any vault folder, registered or not. Repeatable. `--vault` is an alias.
+
+```bash
+csb lint --path ~/notes/my-vault
+```
+
+### --all
+
+Lint every registered brain.
+
+### --json
+
+Print a JSON report with `summary`, `issues` and `missingPages`. With several targets, prints an array of `{ target, path, exitCode, report }`.
+
+```bash
+csb lint --all --json
+```
+
+### -h, --help
+
+Displays help message.
+
+```bash
+csb lint --help
+```
+
+<!-- Source: /cli/reindex -->
+
+# csb reindex
+
+Refresh the qmd search index from any directory. It picks up new and changed files and regenerates the vector embeddings.
+
+## Usage
+
+```bash
+csb reindex [<name>…] [--brain <name>] [--path <dir>] [--all]
+```
+
+With no target, `csb reindex` shows a multi-select of your registered brains with the default brain preselected, and reindexes each one you pick. When there's no terminal to prompt in, it reindexes the default brain.
+
+It's a thin wrapper: it runs `pnpm qmd:reindex` inside each vault, the same as [`/brain-refresh`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-refresh). If the vault has no `node_modules`, it runs `pnpm install` first. It uses the pnpm on your PATH when it's version 10 or newer, otherwise `mise exec -- pnpm` (set `CSB_USE_MISE=1` to always use mise). The first run downloads about 2GB of embedding models.
+
+Exits 1 if any target fails or isn't a brain vault (no `scripts/qmd/reindex.ts`). The other targets still run.
+
+## Options
+
+### `<name>`, --brain \<name>
+
+Reindex a registered brain. Repeat to reindex several.
+
+```bash
+csb reindex work personal
+```
+
+### --path \<dir>
+
+Reindex any brain vault folder, registered or not. Repeatable. `--vault` is an alias.
+
+```bash
+csb reindex --path ~/notes/my-vault
+```
+
+### --all
+
+Reindex every registered brain.
+
+### -h, --help
+
+Displays help message.
+
+```bash
+csb reindex --help
+```
+
 <!-- Source: /cli/doctor -->
 
 # csb doctor
@@ -839,6 +957,8 @@ csb doctor
 * At least one registered brain, and a default brain that resolves.
 * For each brain: the `path` directory and the `qmd_index` file exist.
 * Each global skill is installed in `~/.agents/skills` at this release's version.
+
+A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/reindex).
 
 Each failed or warning check prints a `Fix:` hint with the exact command to run. Exits non-zero when a check fails.
 
@@ -927,7 +1047,7 @@ The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman990
 | `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
 | `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
 
-Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log).
+Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
 
 ## Frontmatter
 
@@ -970,7 +1090,7 @@ my-brain/
 
 ## Hard rules
 
-1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs.
+1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs. The one write allowed is saving a fetched URL there as a new file during ingest.
 2. Only `wiki/` is owned by the agent; the rest of the vault is untouched.
 3. `wiki/log.md` is append-only, never overwritten.
 4. One source summary per ingested source in `wiki/sources/` — never merged.
@@ -1162,9 +1282,9 @@ obsidian-git does run on mobile, but its author describes mobile support as very
 
 ## Working alongside your agent
 
-Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. The wiki skills don't commit on their own, so obsidian-git's automatic commits also pick up your agent's edits.
+Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-ingest) commits each ingest on its own but doesn't push, so obsidian-git's next sync pushes it. Other skills don't commit, so obsidian-git's automatic commits pick up their edits.
 
-* After an ingest, commit and push from the agent's session, or wait for obsidian-git's next sync.
+* After an ingest, wait for obsidian-git's next sync, or push from the agent's session.
 * If a rebase stops on a conflict, obsidian-git shows an error notice. Fix it in a terminal (`git status`, resolve, `git rebase --continue`), or ask your agent to do it.
 
 ## Turn it off
@@ -1281,14 +1401,38 @@ npx skills update -a claude-code
 
 Ingest a new source into the wiki.
 
-Drop a file into `raw-sources/articles/`, `raw-sources/pdfs/`, or `raw-sources/personal/`, then run `/brain-ingest`. Your agent will:
+Drop a file into `raw-sources/articles/`, `raw-sources/pdfs/`, or `raw-sources/personal/`, or give it a URL, then run `/brain-ingest`. Your agent will:
 
-1. **Read** the source in full.
-2. **Summarize** it in 3–5 bullets and ask you what matters most.
-3. **Create** a `wiki/sources/[slug].md` page with abstract, key claims, notable quotes, and your synthesis note.
-4. **Update** or create topic/entity pages that the source touches, integrating it as prose (not copy-paste) with source attribution.
-5. **Flag contradictions** with `[!WARNING]` callouts on any page where the new source disagrees with existing claims.
-6. **Log** the ingest in `wiki/log.md`.
+1. **Check the log** in `wiki/log.md`. If this source was already ingested and hasn't changed, it says so and stops. If the file changed, it ingests it as an update.
+2. **Read** the source in full. A URL is first saved as markdown in `raw-sources/articles/`, so the original survives even if the page changes.
+3. **Summarize** it in 3–5 bullets and ask you what matters most.
+4. **Create** a `wiki/sources/[slug].md` page with abstract, key claims, notable quotes, and your synthesis note.
+5. **Update** or create topic/entity pages that the source touches, integrating it as prose (not copy-paste) with source attribution.
+6. **Flag contradictions** with `[!WARNING]` callouts on any page where the new source disagrees with existing claims.
+7. **Log** the ingest in `wiki/log.md`, with the source's path and a content hash.
+8. **Commit** the ingest to git on its own, so you can review it or undo it with `git revert`.
+
+## Ingesting only what's new
+
+The log is the record of what has been ingested. Each ingest entry ends with a `source:` line:
+
+```
+## [2026-11-30] ingest | My Article
+
+[[wiki/sources/my-article]] | Pages touched: [[wiki/topic-a]], [[wiki/topic-b]]
+source: raw-sources/articles/my-article.md | hash: 1a2b3c4d5e6f
+```
+
+The hash is the first 12 characters of the file's SHA-256. A saved web page also gets `| url: <url>` at the end of that line, and the URL is checked before anything is fetched.
+
+* **Same file, same hash**: skipped.
+* **Same file, new hash**: ingested again as an update. The existing source summary page is revised, not duplicated, and the log entry says `reingest`.
+* **Force it**: say "reingest" or "force" to ingest again even when nothing changed.
+* **Catch up**: say "ingest everything new" to check every file in `raw-sources/`. Your agent lists the new and changed ones, confirms, then ingests each with its own log entry and commit.
+
+## Commits
+
+When the brain is a git repo, each ingest ends with one commit of `wiki/` and the source file, with a subject like `ingest: My Article` (`reingest:` for an update). Other changes in the vault are left out of it. The skill doesn't push; [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/integrations/obsidian-git) or you do that. To undo an ingest, `git revert` its commit.
 
 Scope: global skill, installed once at `~/.agents/skills/brain-ingest/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-ingest`). Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd` — both read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-ingest/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-ingest/SKILL.md).
 
@@ -1304,7 +1448,7 @@ Save what you figured out in the current conversation.
 2. **Confirm** the list with you before writing anything.
 3. **Create** a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page (`type: source-summary`, tagged `conversation`) with the date, repo or directory, and one section per category.
 4. **Fold in** each item on the related topic and entity pages, creating pages that don't exist yet, and flag a `[!WARNING] Contradiction` where a decision reverses something already in the wiki.
-5. **Log** a `remember` entry in `wiki/log.md` and add the page to `wiki/index.md`.
+5. **Log** a `remember` entry in `wiki/log.md`, add the page to `wiki/index.md`, and, if the brain is a git repo, commit the change on its own (`remember: Subject`) so it is easy to review or `git revert`. It never pushes.
 
 It never writes secrets: keys, tokens and passwords are described, not copied.
 
@@ -1371,6 +1515,26 @@ Reports on:
 * **Missing pages** — concepts/entities referenced by `[[links]]` that lack their own page.
 * **Broken links** — wikilinks pointing to files that don't exist.
 * **Data gaps** — important topics that lack source coverage; suggests specific sources to investigate.
+
+## The lint script
+
+The mechanical checks run as a plain Node script with no dependencies, so the agent doesn't have to read every page to find broken links or orphans. `/lint` runs it first and works from its JSON output. You can run it yourself from the vault root:
+
+```bash
+csb lint                                  # from anywhere; pick brains or pass --path
+pnpm lint:wiki                            # readable report, inside the vault
+node scripts/lint/wiki-lint.js --json     # JSON, what /lint reads
+```
+
+| Check | Severity | What it finds |
+|-------|----------|---------------|
+| `broken-link` | error | A `[[wikilink]]` that points to no file in the vault. Links inside code are ignored. |
+| `frontmatter` | error | A page with no frontmatter, or a missing or invalid `type` or `updated` date. |
+| `orphan` | warning | A page no other wiki page links to. `index.md`, `log.md` and `overview.md` are exempt, and links from `log.md` don't count. |
+| `short-link` | warning | A link that only resolves by bare file name, not the full `[[wiki/...]]` path the schema asks for. |
+| `contradiction` | info | A `[!WARNING] Contradiction` callout still on a page. |
+
+The JSON also groups broken link targets into `missingPages`, most-linked first. The script exits 1 when it finds errors and 0 otherwise. Stale claims and data gaps need judgment, so the agent still does those by reading pages.
 
 Applies fixes where safe and flags everything else for your review. Appends a summary to `wiki/log.md`.
 

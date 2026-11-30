@@ -8,7 +8,7 @@ Save what you figured out in the current conversation.
 2. **Confirm** the list with you before writing anything.
 3. **Create** a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page (`type: source-summary`, tagged `conversation`) with the date, repo or directory, and one section per category.
 4. **Fold in** each item on the related topic and entity pages, creating pages that don't exist yet, and flag a `[!WARNING] Contradiction` where a decision reverses something already in the wiki.
-5. **Log** a `remember` entry in `wiki/log.md` and add the page to `wiki/index.md`.
+5. **Log** a `remember` entry in `wiki/log.md`, add the page to `wiki/index.md`, and, if the brain is a git repo, commit the change on its own (`remember: Subject`) so it is easy to review or `git revert`. It never pushes.
 
 It never writes secrets: keys, tokens and passwords are described, not copied.
 
