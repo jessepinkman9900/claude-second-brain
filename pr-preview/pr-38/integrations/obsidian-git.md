@@ -31,9 +31,9 @@ obsidian-git does run on mobile, but its author describes mobile support as very
 
 ## Working alongside your agent
 
-Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. The wiki skills don't commit on their own, so obsidian-git's automatic commits also pick up your agent's edits.
+Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-38/skills/brain-ingest) commits each ingest on its own but doesn't push, so obsidian-git's next sync pushes it. Other skills don't commit, so obsidian-git's automatic commits pick up their edits.
 
-* After an ingest, commit and push from the agent's session, or wait for obsidian-git's next sync.
+* After an ingest, wait for obsidian-git's next sync, or push from the agent's session.
 * If a rebase stops on a conflict, obsidian-git shows an error notice. Fix it in a terminal (`git status`, resolve, `git rebase --continue`), or ask your agent to do it.
 
 ## Turn it off
