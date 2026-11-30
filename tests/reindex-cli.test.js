@@ -1,4 +1,4 @@
-// `csb reindex`: runs `pnpm qmd:reindex` in registered brains or any vault folder.
+// `csb reindex`: runs `pnpm --silent qmd:reindex` in registered brains or any vault folder.
 // A fake pnpm on PATH records each call instead of downloading models.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
@@ -16,6 +16,7 @@ describe('csb reindex', () => {
   const vault = (dir, { deps = true } = {}) => {
     mkdirSync(join(dir, 'scripts', 'qmd'), { recursive: true })
     writeFileSync(join(dir, 'scripts', 'qmd', 'reindex.ts'), '')
+    writeFileSync(join(dir, 'package.json'), JSON.stringify({ scripts: { 'qmd:reindex': 'tsx scripts/qmd/reindex.ts' } }))
     if (deps) mkdirSync(join(dir, 'node_modules'), { recursive: true })
     return dir
   }
@@ -37,24 +38,24 @@ describe('csb reindex', () => {
   it('reindexes the default brain when not interactive', () => {
     const r = run()
     assert.equal(r.status, 0, r.stdout + r.stderr)
-    assert.deepEqual(calls(), [`${a} qmd:reindex`])
+    assert.deepEqual(calls(), [`${a} --silent qmd:reindex`])
   })
 
   it('installs dependencies first when node_modules is missing', () => {
     assert.equal(run('--all').status, 0)
-    assert.deepEqual(calls(), [`${a} qmd:reindex`, `${b} install`, `${b} qmd:reindex`])
+    assert.deepEqual(calls(), [`${a} --silent qmd:reindex`, `${b} install`, `${b} --silent qmd:reindex`])
   })
 
   it('reindexes any vault folder with --path', () => {
     assert.equal(run('--path', loose).status, 0)
-    assert.deepEqual(calls(), [`${loose} qmd:reindex`])
+    assert.deepEqual(calls(), [`${loose} --silent qmd:reindex`])
   })
 
   it('fails for a folder that is not a brain vault, but still runs the others', () => {
     const r = run('--path', notVault, 'a')
     assert.equal(r.status, 1)
-    assert.match(r.stderr, /not a brain vault/)
-    assert.deepEqual(calls(), [`${a} qmd:reindex`])
+    assert.match(r.stderr, /not a brain vault: no "qmd:reindex" script/)
+    assert.deepEqual(calls(), [`${a} --silent qmd:reindex`])
   })
 
   it('rejects unknown options and prints help', () => {

@@ -236,6 +236,8 @@ Do NOT re-index after every single file edit.
 
 This section applies only when working on the `claude-second-brain` repo itself — it is not part of the template copied into user vaults.
 
+Whenever you **add or change a `csb` command**, follow `.claude/skills/cli-conventions/SKILL.md`: commands that act on a vault are thin wrappers over a pnpm script in `template/package.json` (csb picks the vaults, the script does the work).
+
 Whenever you **add, remove, or rename a supported agent** in `bin/agents.js`, update the agent count in the root `README.md` ("and N more agents" under Skills), the agent list in `template/README.md`, `docs/pages/cli/skills.mdx` ("Install skills for any agent" and "Supported agents"), and `docs/pages/skills.mdx`.
 
 Whenever you **add, remove, or rename a skill** under `template/.claude/skills/`, you MUST update the following in the same change:

@@ -989,7 +989,7 @@ function printHelp(topic = "top") {
       `  ${c("contradiction")}  info     open [!WARNING] Contradiction callout`,
       "",
       "Exits 0 with no errors, 1 when any target has errors, 2 on bad usage or a folder with no wiki/.",
-      `Runs each vault's ${c("scripts/lint/wiki-lint.js")} (same as ${c("pnpm lint:wiki")} inside it).`,
+      `Runs ${c("pnpm lint:wiki")} in each vault (older vaults without it use the bundled script).`,
       "",
       "Examples:",
       `  ${c("csb lint")}`,
@@ -1299,20 +1299,59 @@ async function pickTargets(args, { verb, flags = [] }) {
   return { targets, flags: extra }
 }
 
-// `csb lint [targets] [--json]`: run the wiki lint script on each target. Uses
-// each vault's own scripts/lint/wiki-lint.js, or the copy shipped with this
-// package for vaults scaffolded before the script existed.
+// Vault commands are thin wrappers over the vault's own pnpm scripts: the
+// script in template/package.json defines the behavior, csb only picks the
+// vaults (pickTargets) and runs `pnpm <script>` in each. See the repo skill
+// .claude/skills/cli-conventions/SKILL.md.
+function vaultPnpm() {
+  const useSystemPnpm = process.env.CSB_USE_MISE !== "1" && systemPnpmUsable()
+  if (!useSystemPnpm && !commandExists("mise"))
+    throw new Error("Need pnpm 10+ or mise on PATH. Install pnpm (npm i -g pnpm) and retry.")
+  return useSystemPnpm ? ["pnpm"] : ["mise", "exec", "--", "pnpm"]
+}
+
+function vaultHasScript(dir, script) {
+  try {
+    return Boolean(JSON.parse(readFileSync(join(dir, "package.json"), "utf8")).scripts?.[script])
+  } catch {
+    return false
+  }
+}
+
+// Run `pnpm --silent <script> [args]` in a vault. --silent keeps pnpm's banner
+// and lifecycle errors out of the output, so `--json` stays parseable.
+function runVaultScript(pnpmCmd, dir, script, args = [], { capture = false, silent = true } = {}) {
+  return spawnSync(pnpmCmd[0], [...pnpmCmd.slice(1), ...(silent ? ["--silent"] : []), script, ...args], {
+    cwd: dir,
+    encoding: "utf8",
+    stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
+  })
+}
+
+// `csb lint [targets] [--json]` → `pnpm lint:wiki [--json]` in each vault.
+// Vaults scaffolded before lint:wiki existed fall back to the script bundled
+// with this package, run with node.
 async function cmdLint(args) {
   const { targets, flags } = await pickTargets(args, { verb: "lint", flags: ["--json"] })
   const json = flags.has("--json")
+  const extra = json ? ["--json"] : []
+  let pnpmCmd = null
+  const run = (t, capture) => {
+    if (vaultHasScript(t.path, "lint:wiki")) {
+      pnpmCmd ??= vaultPnpm()
+      return runVaultScript(pnpmCmd, t.path, "lint:wiki", extra, { capture })
+    }
+    const bundled = join(TEMPLATE, "scripts", "lint", "wiki-lint.js")
+    return spawnSync(process.execPath, [bundled, "--vault", t.path, ...extra], {
+      encoding: "utf8",
+      stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
+    })
+  }
   let status = 0
   const reports = []
   for (const [i, t] of targets.entries()) {
-    const own = join(t.path, "scripts", "lint", "wiki-lint.js")
-    const script = existsSync(own) ? own : join(TEMPLATE, "scripts", "lint", "wiki-lint.js")
-    const argv = [script, "--vault", t.path, ...(json ? ["--json"] : [])]
     if (json && targets.length > 1) {
-      const r = spawnSync(process.execPath, argv, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+      const r = run(t, true)
       let report = null
       try { report = JSON.parse(r.stdout) } catch {}
       reports.push({ target: t.label, path: t.path, exitCode: r.status, report })
@@ -1320,32 +1359,30 @@ async function cmdLint(args) {
       continue
     }
     if (targets.length > 1 && !json) console.log(`${i ? "\n" : ""}${pc.bold(`── ${t.label}`)}`)
-    const r = spawnSync(process.execPath, argv, { stdio: "inherit" })
-    status = Math.max(status, r.status ?? 2)
+    status = Math.max(status, run(t, false).status ?? 2)
   }
   if (reports.length) console.log(JSON.stringify(reports, null, 2))
   process.exit(status)
 }
 
-// `csb reindex [targets]`: run `pnpm qmd:reindex` inside each target vault
-// (installing its dependencies first if node_modules is missing).
+// `csb reindex [targets]` → `pnpm qmd:reindex` in each vault (after
+// `pnpm install` when node_modules is missing).
 async function cmdReindex(args) {
   const { targets } = await pickTargets(args, { verb: "reindex" })
-  const useSystemPnpm = process.env.CSB_USE_MISE !== "1" && systemPnpmUsable()
-  const pnpmCmd = useSystemPnpm ? ["pnpm"] : ["mise", "exec", "--", "pnpm"]
-  if (!useSystemPnpm && !commandExists("mise"))
-    throw new Error("Need pnpm 10+ or mise on PATH to reindex. Install pnpm (npm i -g pnpm) and retry.")
+  const pnpmCmd = vaultPnpm()
   const failed = []
   for (const [i, t] of targets.entries()) {
     console.log(`${i ? "\n" : ""}${pc.bold(`── ${t.label}`)} ${pc.dim(t.path)}`)
-    if (!existsSync(join(t.path, "scripts", "qmd", "reindex.ts"))) {
-      console.error(pc.red(`  not a brain vault: no scripts/qmd/reindex.ts in ${t.path}`))
+    if (!vaultHasScript(t.path, "qmd:reindex")) {
+      console.error(pc.red(`  not a brain vault: no "qmd:reindex" script in ${join(t.path, "package.json")}`))
       failed.push(t.label)
       continue
     }
-    const run = cmd => spawnSync(pnpmCmd[0], [...pnpmCmd.slice(1), ...cmd], { cwd: t.path, stdio: "inherit" }).status === 0
-    if (!existsSync(join(t.path, "node_modules")) && !run(["install"])) { failed.push(t.label); continue }
-    if (!run(["qmd:reindex"])) failed.push(t.label)
+    if (!existsSync(join(t.path, "node_modules")) && runVaultScript(pnpmCmd, t.path, "install", [], { silent: false }).status !== 0) {
+      failed.push(t.label)
+      continue
+    }
+    if (runVaultScript(pnpmCmd, t.path, "qmd:reindex").status !== 0) failed.push(t.label)
   }
   if (failed.length) {
     console.error(pc.red(`\nReindex failed for: ${failed.join(", ")}`))
