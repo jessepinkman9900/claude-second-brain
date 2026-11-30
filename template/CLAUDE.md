@@ -191,7 +191,9 @@ Run this workflow when the user asks to remember something from the current conv
    ## [YYYY-MM-DD] remember | Subject
 
    [[wiki/sources/conversation-YYYY-MM-DD-slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
+   source: conversation | hash: -
    ```
+6. **Commit** as in Ingest step 10, with `git add -- wiki` and the subject `remember: Subject`. Don't push.
 
 ---
 

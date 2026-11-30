@@ -72,10 +72,24 @@ Skip chit-chat, step-by-step narration of the work, and anything already obvious
   ## [YYYY-MM-DD] remember | Subject
 
   [[wiki/sources/conversation-YYYY-MM-DD-slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
+  source: conversation | hash: -
   ```
+- The `source: conversation | hash: -` line keeps the entry in the same shape as ingest entries. `/brain-ingest`'s log check never matches it, so a remember is never skipped as a duplicate.
 
-**Step 9 — Report**
-- Tell the user the source page path and which pages were touched. Don't re-index after one remember; suggest `/brain-refresh` after several.
+**Step 9 — Commit to git**
+- If the brain is a git repo, commit this remember on its own so it can be reviewed or rolled back with `git revert`:
+  ```bash
+  cd "$BRAIN_PATH"
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 && {
+    git add -- wiki
+    git commit -m "remember: Subject" -- wiki
+  }
+  ```
+- Commit only `wiki/`, so unrelated changes in the vault stay out of the commit. Do not push; obsidian-git (or the user) pushes on its next sync.
+- If it is not a git repo, or there is nothing to commit, skip this step and say so.
+
+**Step 10 — Report**
+- Tell the user the source page path, which pages were touched, and the commit. Don't re-index after one remember; suggest `/brain-refresh` after several.
 
 ## Hard Rules
 
