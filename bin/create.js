@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { cp, rename, access, readFile, writeFile, mkdir, rm } from "fs/promises"
-import { readFileSync, readdirSync } from "fs"
-import { join, dirname } from "path"
+import { existsSync, readFileSync, readdirSync } from "fs"
+import { join, dirname, resolve as resolvePath } from "path"
 import { fileURLToPath } from "url"
 import { spawn, spawnSync } from "child_process"
 import { homedir } from "os"
@@ -900,6 +900,7 @@ function printHelp(topic = "top") {
         `  ${c("csb exec [--brain N] -- <cmd…>")}   run a command inside the resolved brain`,
         `  ${c("csb skills [--agent <ids>]")}       install/update skills for more agents`,
         `  ${c("csb git-token [<name>]")}           renew a Cloudflare Artifacts git token`,
+        `  ${c("csb lint [<name>…] [--path <dir>]")} check wikis for broken links and orphans`,
         `  ${c("csb doctor")}                       verify your setup and suggest fixes`,
         `  ${c("csb help [<command>]")}             show help for a command`,
         "",
@@ -963,6 +964,37 @@ function printHelp(topic = "top") {
       "Examples:",
       `  ${c("csb exec -- pnpm qmd:reindex")}`,
       `  ${c("csb exec --brain work -- git status")}`,
+    ].join("\n")),
+    lint: () => console.log([
+      `${pc.bold("csb lint")} — check wikis for broken links, orphans and bad frontmatter`,
+      "",
+      "Usage:",
+      `  ${c("csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]")}`,
+      "",
+      "With no target, pick brains from a multi-select (default brain preselected).",
+      "Non-interactive (no TTY, or --json) with no target, it lints the default brain.",
+      "",
+      "Flags:",
+      `  ${c("<name>, --brain <name>")}  lint a registered brain (repeatable)`,
+      `  ${c("--path <dir>")}            lint any vault folder, registered or not (repeatable; alias --vault)`,
+      `  ${c("--all")}                   lint every registered brain`,
+      `  ${c("--json")}                  JSON report; an array of {target, path, exitCode, report} for several targets`,
+      "",
+      "Checks:",
+      `  ${c("broken-link")}    error    [[wikilink]] that points to no file`,
+      `  ${c("frontmatter")}    error    missing frontmatter, or missing/invalid type or updated`,
+      `  ${c("orphan")}         warning  no other wiki page links here`,
+      `  ${c("short-link")}     warning  link resolves only by bare name, not [[wiki/...]]`,
+      `  ${c("contradiction")}  info     open [!WARNING] Contradiction callout`,
+      "",
+      "Exits 0 with no errors, 1 when any target has errors, 2 on bad usage or a folder with no wiki/.",
+      `Runs each vault's ${c("scripts/lint/wiki-lint.js")} (same as ${c("pnpm lint:wiki")} inside it).`,
+      "",
+      "Examples:",
+      `  ${c("csb lint")}`,
+      `  ${c("csb lint work personal")}`,
+      `  ${c("csb lint --path ~/notes/my-vault --json")}`,
+      `  ${c("csb lint --all")}`,
     ].join("\n")),
     use: () => console.log([
       `${pc.bold("csb use")} — set the default brain`,
@@ -1186,6 +1218,84 @@ async function cmdExec(args) {
   const { name, rest } = parseBrainAndRest(args)
   const brain = await resolveBrain(name)
   await runInBrain(brain, rest)
+}
+
+// `csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]`: run the
+// wiki lint script on one or more brains or vault folders. With no target, picks
+// from the registered brains (multi-select) when interactive, else the default.
+// Uses each vault's own scripts/lint/wiki-lint.js, or the copy shipped with this
+// package for vaults scaffolded before the script existed.
+async function cmdLint(args) {
+  const names = []
+  const paths = []
+  let all = false
+  let json = false
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === "--brain") { names.push(brainFlagValue(args, i)); i++ }
+    else if (a === "--path" || a === "--vault") {
+      const v = args[i + 1]
+      if (!v || v.startsWith("-")) throw new Error(`${a} requires a folder path.`)
+      paths.push(v); i++
+    }
+    else if (a.startsWith("--path=") || a.startsWith("--vault=")) paths.push(a.slice(a.indexOf("=") + 1))
+    else if (a === "--all") all = true
+    else if (a === "--json") json = true
+    else if (!a.startsWith("-")) names.push(a)
+    else throw new Error(`Unknown option: ${a}. Run \`csb lint --help\`.`)
+  }
+
+  const targets = paths.map(dir => ({ label: dir, path: resolvePath(dir) }))
+  if (all || names.length || !paths.length) {
+    let content = ""
+    try { content = await readFile(CSB_CONFIG, "utf8") } catch {}
+    const { defaultBrain, brains } = parseConfig(content)
+    let picked = names
+    if (all) picked = brains.map(b => b.name)
+    else if (!names.length && !paths.length) {
+      if (brains.length > 1 && process.stdin.isTTY && !json) {
+        const pick = await p.multiselect({
+          message: "Which brain(s) to lint? (space to toggle, enter to confirm)",
+          options: brains.map(b => ({
+            value: b.name,
+            label: b.name === defaultBrain ? `${b.name} ${pc.dim("(default)")}` : b.name,
+            hint: b.path,
+          })),
+          initialValues: defaultBrain ? [defaultBrain] : [],
+          required: true,
+        })
+        if (p.isCancel(pick)) { p.cancel("Cancelled."); process.exit(0) }
+        picked = pick
+      } else {
+        picked = [(await resolveBrain(null)).name]
+      }
+    }
+    for (const n of picked) {
+      const brain = await resolveBrain(n)
+      targets.push({ label: brain.name, path: brain.path })
+    }
+  }
+
+  let status = 0
+  const reports = []
+  for (const [i, t] of targets.entries()) {
+    const own = join(t.path, "scripts", "lint", "wiki-lint.js")
+    const script = existsSync(own) ? own : join(TEMPLATE, "scripts", "lint", "wiki-lint.js")
+    const argv = [script, "--vault", t.path, ...(json ? ["--json"] : [])]
+    if (json && targets.length > 1) {
+      const r = spawnSync(process.execPath, argv, { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"] })
+      let report = null
+      try { report = JSON.parse(r.stdout) } catch {}
+      reports.push({ target: t.label, path: t.path, exitCode: r.status, report })
+      status = Math.max(status, r.status ?? 2)
+      continue
+    }
+    if (targets.length > 1 && !json) console.log(`${i ? "\n" : ""}${pc.bold(`── ${t.label}`)}`)
+    const r = spawnSync(process.execPath, argv, { stdio: "inherit" })
+    status = Math.max(status, r.status ?? 2)
+  }
+  if (reports.length) console.log(JSON.stringify(reports, null, 2))
+  process.exit(status)
 }
 
 async function cmdDoctor() {
@@ -1838,6 +1948,7 @@ const SUBCOMMANDS = new Set([
   "exec",
   "use", "default", "switch",
   "doctor",
+  "lint",
   "skills",
   "git-token",
 ])
@@ -1897,6 +2008,10 @@ async function main() {
   }
   if (cmd === "doctor") {
     await cmdDoctor()
+    return
+  }
+  if (cmd === "lint") {
+    await cmdLint(rest)
     return
   }
   if (cmd === "skills") {

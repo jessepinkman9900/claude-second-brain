@@ -200,6 +200,27 @@ function formatText(r) {
   return out.join("\n")
 }
 
+const HELP = `wiki-lint: check the wiki for broken links, orphans and bad frontmatter
+
+Usage:
+  node scripts/lint/wiki-lint.js [--json] [--vault <path>]
+  pnpm lint:wiki [--json]
+  csb lint [<name>…] [--path <dir>] [--all] [--json]   (from any directory)
+
+Options:
+  --json            print a JSON report (summary, issues, missingPages)
+  --vault <path>    vault to check (default: the vault this script lives in)
+  -h, --help        show this help
+
+Checks:
+  broken-link    error    [[wikilink]] that points to no file
+  frontmatter    error    missing frontmatter, or missing/invalid type or updated
+  orphan         warning  no other wiki page links here (log.md links don't count)
+  short-link     warning  link resolves only by bare name, not [[wiki/...]]
+  contradiction  info     open [!WARNING] Contradiction callout
+
+Exit codes: 0 no errors, 1 errors found, 2 bad usage or no wiki/ directory.`
+
 function main(argv) {
   let vault = join(dirname(fileURLToPath(import.meta.url)), "../..")
   let json = false
@@ -209,7 +230,7 @@ function main(argv) {
     else if (a === "--vault") vault = argv[++i]
     else if (a.startsWith("--vault=")) vault = a.slice(8)
     else if (a === "-h" || a === "--help") {
-      console.log("usage: wiki-lint [--json] [--vault <path>]")
+      console.log(HELP)
       return 0
     } else {
       console.error(`wiki-lint: unknown argument ${a}`)

@@ -94,6 +94,7 @@ export default defineConfig({
         { text: 'exec', link: '/cli/exec' },
         { text: 'skills', link: '/cli/skills' },
         { text: 'git-token', link: '/cli/git-token' },
+        { text: 'lint', link: '/cli/lint' },
         { text: 'doctor', link: '/cli/doctor' },
       ],
     },

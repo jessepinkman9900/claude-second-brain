@@ -62,6 +62,7 @@ More in [How it works](https://jessepinkman9900.github.io/claude-second-brain/co
 csb ls                            # list your brains
 csb use <name>                    # switch the default brain
 csb skills --agent codex,cursor   # install skills for more agents
+csb lint                          # check wikis for broken links and orphans
 csb doctor                        # check tools, config and skills
 ```
 

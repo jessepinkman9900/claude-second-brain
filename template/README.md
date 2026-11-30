@@ -196,6 +196,7 @@ csb rm <name>                      # remove a brain
 csb path qmd                       # print the default brain's qmd index
 csb qmd query -c wiki "<terms>"    # run qmd against the default brain
 csb exec -- pnpm qmd:reindex       # run any command inside the default brain
+csb lint                           # check wikis for broken links and orphans
 csb doctor                         # verify tools, config, and each brain
 ```
 
