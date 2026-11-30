@@ -96,6 +96,7 @@ export default defineConfig({
         { text: 'git-token', link: '/cli/git-token' },
         { text: 'lint', link: '/cli/lint' },
         { text: 'reindex', link: '/cli/reindex' },
+        { text: 'upgrade', link: '/cli/upgrade' },
         { text: 'doctor', link: '/cli/doctor' },
       ],
     },

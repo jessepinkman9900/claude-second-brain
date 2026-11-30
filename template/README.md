@@ -155,7 +155,13 @@ npx claude-second-brain skills --agent codex,cursor
 
 ### Update built-in wiki skills
 
-Pull the latest skills from the upstream template:
+After upgrading the CLI, bring this brain's schema (`CLAUDE.md`) and vault skills up to date. Files you edited are kept:
+
+```bash
+npx claude-second-brain upgrade
+```
+
+Or pull the latest skills from the upstream template:
 
 ```bash
 # Install or update all 5 wiki skills
@@ -199,6 +205,7 @@ csb qmd query -c wiki "<terms>"    # run qmd against the default brain
 csb exec -- git status             # run any command inside the default brain
 csb lint                           # check wikis for broken links and orphans
 csb reindex                        # refresh the qmd search index
+csb upgrade                        # update this brain's schema and skills to the latest csb
 csb doctor                         # verify tools, config, and each brain
 ```
 

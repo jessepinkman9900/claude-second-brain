@@ -65,6 +65,7 @@ csb use <name>                    # switch the default brain
 csb skills --agent codex,cursor   # install skills for more agents
 csb lint                          # check wikis for broken links and orphans
 csb reindex                       # refresh the qmd search index
+csb upgrade                       # update a brain to this release
 csb doctor                        # check tools, config and skills
 ```
 
