@@ -12,7 +12,7 @@ The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman990
 | `source-summary` | `wiki/sources/[slug].md` | One page per ingested source |
 | `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
 
-Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log).
+Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
 
 ## Frontmatter
 
@@ -55,7 +55,7 @@ my-brain/
 
 ## Hard rules
 
-1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs.
+1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs. The one write allowed is saving a fetched URL there as a new file during ingest.
 2. Only `wiki/` is owned by the agent; the rest of the vault is untouched.
 3. `wiki/log.md` is append-only, never overwritten.
 4. One source summary per ingested source in `wiki/sources/` — never merged.
