@@ -2,6 +2,16 @@
 
 A running record of every released version of `claude-second-brain` on npm. Newest releases first. For auto-generated notes and tags, see the [GitHub releases](https://github.com/jessepinkman9900/claude-second-brain/releases) page.
 
+## v1.4.0 — 2026-11-30
+
+A new skill for saving what you work out in a conversation, not only what you read.
+
+**New skill:**
+
+* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/skills/brain-remember) saves the decisions, learnings, facts and open questions from the current agent conversation into the wiki. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry, and commits the change on its own if the brain is a git repo. It never writes secrets.
+* It is a global skill like `/brain-ingest`, so it installs to `~/.agents/skills/` with symlinks for each agent. Existing brains: run `npx claude-second-brain skills` after upgrading to add it.
+* The vault's `CLAUDE.md` has a new Remember Workflow section, so agents without skills support follow the same steps.
+
 ## v1.3.0 — 2026-11-27
 
 A rebuilt docs site that agents and search engines can read, and a template fix so the search index is never committed.
