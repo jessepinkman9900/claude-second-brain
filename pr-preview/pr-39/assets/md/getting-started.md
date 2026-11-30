@@ -53,7 +53,7 @@ Open `~/.claude-second-brain/my-brain/` as a vault in Obsidian — the folder is
 
 ## Multiple brains
 
-Run `npx claude-second-brain` (or `csb` if installed globally) again to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
+Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
 
 See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli) for `ls`, `use`, `rm`, `path`, `qmd`, `exec`, `skills`, `git-token`, and `doctor` subcommands that manage and target specific brains.
 

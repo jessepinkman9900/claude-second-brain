@@ -43,7 +43,7 @@ csb ls
 
 ## Available commands
 
-* [`csb [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/create): Create a new brain. Interactive unless you pass a name and flags.
+* [`csb create [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/create): Create a new brain. Interactive unless you pass a name and flags. `csb <name>` is a shortcut.
 * [`csb ls`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/ls): List all registered brains. The default brain is marked with `*`.
 * [`csb use <name>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/use): Set the default brain.
 * [`csb rm [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-39/cli/rm): Delete one or more brains, and optionally their remotes.
