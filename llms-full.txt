@@ -2,7 +2,7 @@
 
 > claude-second-brain is an open-source CLI (`npx claude-second-brain`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd.
 
-It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and a set of Agent Skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.
+It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and a set of Agent Skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.
 
 ## Docs
 
@@ -29,8 +29,9 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [Obsidian](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian.md): Open a claude-second-brain vault in Obsidian: what the bundled .obsidian config turns on, how the wiki's frontmatter and wikilinks show up in graph view and backlinks, and what to leave alone.
 - [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git.md): How the obsidian-git plugin bundled with every claude-second-brain vault auto-commits, pulls and pushes your notes, which settings it ships with, and how to change them.
 - [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud.md): Read your claude-second-brain wiki on iPhone and iPad through iCloud Drive: keep a second clone in Obsidian's iCloud folder that obsidian-git on your Mac keeps in sync, with git kept out of iCloud.
-- [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills.md): The Agent Skills that run the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ingest, search, refresh, rebuild and lint, plus how to install and update them.
+- [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills.md): The Agent Skills that run the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ingest, remember, search, refresh, rebuild and lint, plus how to install and update them.
 - [/brain-ingest](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest.md): The /brain-ingest skill: check the log so nothing is ingested twice, read a new source or URL, write a source summary page, update affected pages, flag contradictions, log it, and commit.
+- [/brain-remember](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember.md): The /brain-remember skill: save the decisions, learnings and open questions from the current agent conversation into the wiki as a conversation source page, then fold them into related pages.
 - [/brain-search](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search.md): The /brain-search skill: query the wiki with qmd hybrid search, read the top pages, answer with [[wikilink]] citations, and optionally file the answer as a Q&A page.
 - [/brain-refresh](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-refresh.md): The /brain-refresh skill: rescan the vault and regenerate qmd embeddings for new or changed files, or re-embed everything with force.
 - [/brain-rebuild](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-rebuild.md): The /brain-rebuild skill (destructive): propose a new qmd collection and context schema, then drop and rebuild the search index from scratch after approval.
@@ -166,7 +167,7 @@ Open `~/.claude-second-brain/my-brain/` as a vault in Obsidian — the folder is
 
 ## Multiple brains
 
-Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
+Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
 
 See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/cli) for `ls`, `use`, `rm`, `path`, `qmd`, `exec`, `skills`, `git-token`, `upgrade`, and `doctor` subcommands that manage and target specific brains.
 
@@ -390,7 +391,7 @@ csb use <name>
 
 Aliases: `csb default`, `csb switch`.
 
-Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/cli/exec), and the global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`).
+Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/cli/exec), and the global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`).
 
 ## Arguments
 
@@ -510,7 +511,7 @@ Print a path for the default (or named) brain.
 csb path [root|qmd|config] [--brain <name>]
 ```
 
-The global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`) call this to resolve paths at run time, so they work from any working directory.
+The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) call this to resolve paths at run time, so they work from any working directory.
 
 ## Arguments
 
@@ -725,7 +726,7 @@ csb skills --help
 
 ## Install skills for any agent
 
-* **Global skills** (`brain-ingest`, `brain-search`, `brain-refresh`) are written once to `~/.agents/skills/<name>`, with a `.csb-version` marker. Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Amp and Cline read `~/.agents/skills` directly.
+* **Global skills** (`brain-ingest`, `brain-remember`, `brain-search`, `brain-refresh`) are written once to `~/.agents/skills/<name>`, with a `.csb-version` marker. Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Amp and Cline read `~/.agents/skills` directly.
 * Agents with their own folder get a **symlink** to the shared copy: `~/.claude/skills` (Claude Code, honours `CLAUDE_CONFIG_DIR`), `~/.codeium/windsurf/skills`, `~/.config/goose/skills`, `~/.kiro/skills`, `~/.roo/skills`, `~/.continue/skills`, `~/.junie/skills`, `~/.augment/skills`. If a symlink can't be created, or with `--copy`, the skill is copied instead.
 * **Vault-local skills** (`brain-rebuild`, `lint`) stay in the vault's `.claude/skills/` and are copied (never symlinked, since the vault is a git repo) into each other selected agent's project folder (`.agents/skills/`, `.windsurf/skills/`, …) of the default brain, or the one named with `--brain`. Commit them to sync.
 
@@ -1158,7 +1159,7 @@ The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman990
 | `overview` | `wiki/overview.md` | Evolving high-level synthesis |
 | `topic` | `wiki/[concept].md` | A concept, domain, or idea |
 | `entity` | `wiki/[name].md` | A person, tool, company, or project |
-| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source |
+| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
 | `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
 
 Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
@@ -1472,6 +1473,7 @@ The wiki ships with a set of [Agent Skills](https://agentskills.io) that cover t
 ## Daily workflow
 
 * [**`/brain-ingest`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) — Drop a file into `raw-sources/`. Your agent summarizes the source, creates a `wiki/sources/` page, updates related topic pages, and flags contradictions.
+* [**`/brain-remember`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) — Say "remember this" in any session. Your agent saves the decisions and learnings from the conversation as a `wiki/sources/` page and folds them into related pages.
 * [**`/brain-search`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) — Ask anything. Your agent runs hybrid search, reads the most relevant pages, and writes an answer with inline `[[wiki/page]]` citations.
 * [**`/lint`**](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) — Health-check the wiki. Surfaces orphan pages, broken links, unresolved contradictions, and data gaps.
 
@@ -1482,7 +1484,7 @@ The wiki ships with a set of [Agent Skills](https://agentskills.io) that cover t
 
 ## Install or update skills
 
-The skills follow the [Agent Skills](https://agentskills.io/specification) format, so they work in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. `/brain-ingest`, `/brain-search`, and `/brain-refresh` install globally during setup — once to `~/.agents/skills/`, with symlinks from agent-specific folders like `~/.claude/skills/`. `/brain-rebuild` and `/lint` live inside the vault at `.claude/skills/` and are copied to `.agents/skills/` and other agents' folders for the agents you pick.
+The skills follow the [Agent Skills](https://agentskills.io/specification) format, so they work in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. `/brain-ingest`, `/brain-remember`, `/brain-search`, and `/brain-refresh` install globally during setup — once to `~/.agents/skills/`, with symlinks from agent-specific folders like `~/.claude/skills/`. `/brain-rebuild` and `/lint` live inside the vault at `.claude/skills/` and are copied to `.agents/skills/` and other agents' folders for the agents you pick.
 
 To install for more agents later, or after upgrading the CLI:
 
@@ -1501,7 +1503,7 @@ npx claude-second-brain upgrade
 To pull in improvements from the latest template:
 
 ```bash
-# Install or update all 5 wiki skills
+# Install or update all 6 wiki skills
 npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills -a claude-code -y
 
 # Or update a specific skill
@@ -1554,6 +1556,30 @@ The hash is the first 12 characters of the file's SHA-256. A saved web page also
 When the brain is a git repo, each ingest ends with one commit of `wiki/` and the source file, with a subject like `ingest: My Article` (`reingest:` for an update). Other changes in the vault are left out of it. The skill doesn't push; [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) or you do that. To undo an ingest, `git revert` its commit.
 
 Scope: global skill, installed once at `~/.agents/skills/brain-ingest/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-ingest`). Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd` — both read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-ingest/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-ingest/SKILL.md).
+
+<!-- Source: /skills/brain-remember -->
+
+# /brain-remember
+
+Save what you figured out in the current conversation.
+
+`/brain-ingest` reads external sources: articles, PDFs, URLs. `/brain-remember` treats the conversation you are in as the source. Run it at the end of a working session, or just say "remember this" or "remember that we chose X because Y". Your agent will:
+
+1. **Gather** the decisions (with why and what was ruled out), learnings, stable facts and open questions from the conversation. Narration and anything obvious from the code or git history is skipped.
+2. **Confirm** the list with you before writing anything.
+3. **Create** a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page (`type: source-summary`, tagged `conversation`) with the date, repo or directory, and one section per category.
+4. **Fold in** each item on the related topic and entity pages, creating pages that don't exist yet, and flag a `[!WARNING] Contradiction` where a decision reverses something already in the wiki.
+5. **Log** a `remember` entry in `wiki/log.md`, add the page to `wiki/index.md`, and, if the brain is a git repo, commit the change on its own (`remember: Subject`) so it is easy to review or `git revert`. It never pushes.
+
+It never writes secrets: keys, tokens and passwords are described, not copied.
+
+Example:
+
+```
+/brain-remember the decision to publish to npm with OIDC trusted publishing
+```
+
+Scope: global skill, installed once at `~/.agents/skills/brain-remember/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-remember`), so it works from any project, not only inside the vault. Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd`, which read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-remember/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-remember/SKILL.md).
 
 <!-- Source: /skills/brain-search -->
 
@@ -1640,6 +1666,37 @@ Scope: vault-local, installed at `.claude/skills/lint/SKILL.md` and copied into 
 # Ship log
 
 A running record of every released version of `claude-second-brain` on npm. Newest releases first. For auto-generated notes and tags, see the [GitHub releases](https://github.com/jessepinkman9900/claude-second-brain/releases) page.
+
+## v1.4.0 — 2026-11-30
+
+Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
+
+**New skill:**
+
+* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
+
+**Ingest:**
+
+* [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
+* "Ingest everything new" checks every file in `raw-sources/`, lists the new and changed ones, and ingests each in turn.
+* A URL is saved to `raw-sources/articles/` before it is ingested, so the original survives if the page changes. Existing raw sources are never overwritten.
+* In a git vault each ingest is committed on its own (`ingest: Title`), so it is easy to review or `git revert`. Nothing is pushed.
+
+**Lint:**
+
+* `/lint` now starts from a dependency-free script, `scripts/lint/wiki-lint.js` (`pnpm lint:wiki`), that finds broken links, orphans, bad frontmatter, short links and open contradictions in one pass. The agent reads its JSON instead of every page.
+* New [`csb lint`](https://jessepinkman9900.github.io/claude-second-brain/cli/lint) runs it on one brain, several, `--all`, or any folder with `--path`, and exits 1 on errors.
+
+**CLI:**
+
+* New [`csb create <name>`](https://jessepinkman9900.github.io/claude-second-brain/cli/create) is the main way to make a brain. `csb <name>` still works. Brain names that match a csb command (`ls`, `lint`, `doctor`, …) are rejected, so `csb create one` no longer makes a brain called `create`.
+* New [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade) brings existing brains up to date: it refreshes `CLAUDE.md`, the vault skills, scripts and `package.json`, adds missing `.gitignore` lines, untracks a committed search index, and updates the global skills. It shows the plan first and keeps files you edited unless you choose otherwise. Existing users: run `csb upgrade --all` to pick up everything in this release, including `/brain-remember`.
+* New [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex) rebuilds the search index for one or more brains from any directory. The next-steps box after creating a brain now points to it.
+* `csb doctor` warns when a brain hasn't been upgraded to this release, and suggests `csb reindex` when an index is missing.
+
+**Template:**
+
+* pnpm's native build allowlist moved to `pnpm-workspace.yaml`, so pnpm 11 and later build `better-sqlite3` and `node-llama-cpp` without warnings.
 
 ## v1.3.0 — 2026-11-27
 

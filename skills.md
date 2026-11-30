@@ -5,6 +5,7 @@ The wiki ships with a set of [Agent Skills](https://agentskills.io) that cover t
 ## Daily workflow
 
 * [**`/brain-ingest`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) — Drop a file into `raw-sources/`. Your agent summarizes the source, creates a `wiki/sources/` page, updates related topic pages, and flags contradictions.
+* [**`/brain-remember`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) — Say "remember this" in any session. Your agent saves the decisions and learnings from the conversation as a `wiki/sources/` page and folds them into related pages.
 * [**`/brain-search`**](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) — Ask anything. Your agent runs hybrid search, reads the most relevant pages, and writes an answer with inline `[[wiki/page]]` citations.
 * [**`/lint`**](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) — Health-check the wiki. Surfaces orphan pages, broken links, unresolved contradictions, and data gaps.
 
@@ -15,7 +16,7 @@ The wiki ships with a set of [Agent Skills](https://agentskills.io) that cover t
 
 ## Install or update skills
 
-The skills follow the [Agent Skills](https://agentskills.io/specification) format, so they work in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. `/brain-ingest`, `/brain-search`, and `/brain-refresh` install globally during setup — once to `~/.agents/skills/`, with symlinks from agent-specific folders like `~/.claude/skills/`. `/brain-rebuild` and `/lint` live inside the vault at `.claude/skills/` and are copied to `.agents/skills/` and other agents' folders for the agents you pick.
+The skills follow the [Agent Skills](https://agentskills.io/specification) format, so they work in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. `/brain-ingest`, `/brain-remember`, `/brain-search`, and `/brain-refresh` install globally during setup — once to `~/.agents/skills/`, with symlinks from agent-specific folders like `~/.claude/skills/`. `/brain-rebuild` and `/lint` live inside the vault at `.claude/skills/` and are copied to `.agents/skills/` and other agents' folders for the agents you pick.
 
 To install for more agents later, or after upgrading the CLI:
 
@@ -34,7 +35,7 @@ npx claude-second-brain upgrade
 To pull in improvements from the latest template:
 
 ```bash
-# Install or update all 5 wiki skills
+# Install or update all 6 wiki skills
 npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills -a claude-code -y
 
 # Or update a specific skill

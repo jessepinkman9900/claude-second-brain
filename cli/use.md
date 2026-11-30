@@ -10,7 +10,7 @@ csb use <name>
 
 Aliases: `csb default`, `csb switch`.
 
-Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/cli/exec), and the global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`).
+Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/cli/exec), and the global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`).
 
 ## Arguments
 

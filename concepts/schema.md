@@ -9,7 +9,7 @@ The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman990
 | `overview` | `wiki/overview.md` | Evolving high-level synthesis |
 | `topic` | `wiki/[concept].md` | A concept, domain, or idea |
 | `entity` | `wiki/[name].md` | A person, tool, company, or project |
-| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source |
+| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
 | `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
 
 Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
