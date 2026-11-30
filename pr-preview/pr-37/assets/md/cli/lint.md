@@ -10,7 +10,7 @@ csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]
 
 With no target, `csb lint` shows a multi-select of your registered brains with the default brain preselected, and lints each one you pick. When there's no terminal to prompt in, or with `--json`, it lints the default brain.
 
-It runs each vault's own `scripts/lint/wiki-lint.js`, the same script as `pnpm lint:wiki` inside the vault and the first step of [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/skills/lint). Vaults scaffolded before the script existed use the copy bundled with the CLI.
+It's a thin wrapper: it runs `pnpm lint:wiki` inside each vault (passing `--json` through), the same script [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/skills/lint) starts with. Vaults scaffolded before `lint:wiki` existed use the copy bundled with the CLI.
 
 ## Checks
 
