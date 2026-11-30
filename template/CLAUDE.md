@@ -168,6 +168,14 @@ Run this workflow when the user asks a question against the wiki.
 
 Run this workflow periodically or when the user asks to "health-check the wiki."
 
+Start by running the deterministic lint script from the vault root:
+
+```bash
+node scripts/lint/wiki-lint.js --json
+```
+
+It needs no install (plain Node; `pnpm lint:wiki` runs the same thing with a readable report) and reports broken links, orphan pages, missing or invalid frontmatter, bare-name links that should use the full `[[wiki/...]]` path, contradiction callouts, and the broken link targets grouped as missing pages. Use its output for checks 1, 2, 4 and 5 instead of reading every page; read pages only to fix what it found and for checks 3 and 6. It exits 1 when it finds errors.
+
 Check for each of the following and report findings:
 
 1. **Orphan pages** — wiki pages with no inbound `[[links]]` from other wiki pages.

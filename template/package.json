@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "qmd:setup": "tsx scripts/qmd/setup.ts",
-    "qmd:reindex": "tsx scripts/qmd/reindex.ts"
+    "qmd:reindex": "tsx scripts/qmd/reindex.ts",
+    "lint:wiki": "node scripts/lint/wiki-lint.js"
   },
   "dependencies": {
     "@tobilu/qmd": "^2.1.0"
