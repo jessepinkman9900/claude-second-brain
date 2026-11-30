@@ -161,6 +161,13 @@ jobs:
             echo "FAIL: csb lint reported errors or failed on a fresh vault"; fail=1
           fi
 
+          # `csb reindex --help` (a real reindex downloads ~2GB of models, so only the help)
+          if $CSB reindex --help 2>/dev/null | grep -q 'qmd:reindex'; then
+            echo "PASS: csb reindex --help"
+          else
+            echo "FAIL: csb reindex --help"; fail=1
+          fi
+
           # `csb path qmd` (positional) should match `csb path --qmd` (legacy)
           POS_QMD=$($CSB path qmd 2>/dev/null)
           LEGACY_QMD=$($CSB path --qmd 2>/dev/null)

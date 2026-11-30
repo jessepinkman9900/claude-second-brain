@@ -901,6 +901,7 @@ function printHelp(topic = "top") {
         `  ${c("csb skills [--agent <ids>]")}       install/update skills for more agents`,
         `  ${c("csb git-token [<name>]")}           renew a Cloudflare Artifacts git token`,
         `  ${c("csb lint [<name>…] [--path <dir>]")} check wikis for broken links and orphans`,
+        `  ${c("csb reindex [<name>…] [--path <dir>]")}  refresh the qmd search index`,
         `  ${c("csb doctor")}                       verify your setup and suggest fixes`,
         `  ${c("csb help [<command>]")}             show help for a command`,
         "",
@@ -995,6 +996,28 @@ function printHelp(topic = "top") {
       `  ${c("csb lint work personal")}`,
       `  ${c("csb lint --path ~/notes/my-vault --json")}`,
       `  ${c("csb lint --all")}`,
+    ].join("\n")),
+    reindex: () => console.log([
+      `${pc.bold("csb reindex")} — refresh the qmd search index (new/changed files + embeddings)`,
+      "",
+      "Usage:",
+      `  ${c("csb reindex [<name>…] [--brain <name>] [--path <dir>] [--all]")}`,
+      "",
+      "With no target, pick brains from a multi-select (default brain preselected).",
+      "Non-interactive (no TTY) with no target, it reindexes the default brain.",
+      "",
+      "Flags:",
+      `  ${c("<name>, --brain <name>")}  reindex a registered brain (repeatable)`,
+      `  ${c("--path <dir>")}            reindex any brain vault folder (repeatable; alias --vault)`,
+      `  ${c("--all")}                   reindex every registered brain`,
+      "",
+      `Runs ${c("pnpm qmd:reindex")} inside each vault, after ${c("pnpm install")} if node_modules is missing.`,
+      "The first run downloads ~2GB of embedding models. Exits 1 if any target fails.",
+      "",
+      "Examples:",
+      `  ${c("csb reindex")}`,
+      `  ${c("csb reindex --all")}`,
+      `  ${c("csb reindex --path ~/notes/my-vault")}`,
     ].join("\n")),
     use: () => console.log([
       `${pc.bold("csb use")} — set the default brain`,
@@ -1220,16 +1243,14 @@ async function cmdExec(args) {
   await runInBrain(brain, rest)
 }
 
-// `csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]`: run the
-// wiki lint script on one or more brains or vault folders. With no target, picks
-// from the registered brains (multi-select) when interactive, else the default.
-// Uses each vault's own scripts/lint/wiki-lint.js, or the copy shipped with this
-// package for vaults scaffolded before the script existed.
-async function cmdLint(args) {
+// Targets for `csb lint` / `csb reindex`: `[<name>…] [--brain <name>] [--path <dir>]
+// [--all]`. With no target, picks from the registered brains (multi-select,
+// default preselected) when interactive, else the default brain.
+async function pickTargets(args, { verb, flags = [] }) {
   const names = []
   const paths = []
+  const extra = new Set()
   let all = false
-  let json = false
   for (let i = 0; i < args.length; i++) {
     const a = args[i]
     if (a === "--brain") { names.push(brainFlagValue(args, i)); i++ }
@@ -1240,9 +1261,9 @@ async function cmdLint(args) {
     }
     else if (a.startsWith("--path=") || a.startsWith("--vault=")) paths.push(a.slice(a.indexOf("=") + 1))
     else if (a === "--all") all = true
-    else if (a === "--json") json = true
+    else if (flags.includes(a)) extra.add(a)
     else if (!a.startsWith("-")) names.push(a)
-    else throw new Error(`Unknown option: ${a}. Run \`csb lint --help\`.`)
+    else throw new Error(`Unknown option: ${a}. Run \`csb ${verb} --help\`.`)
   }
 
   const targets = paths.map(dir => ({ label: dir, path: resolvePath(dir) }))
@@ -1253,9 +1274,9 @@ async function cmdLint(args) {
     let picked = names
     if (all) picked = brains.map(b => b.name)
     else if (!names.length && !paths.length) {
-      if (brains.length > 1 && process.stdin.isTTY && !json) {
+      if (brains.length > 1 && process.stdin.isTTY && !extra.has("--json")) {
         const pick = await p.multiselect({
-          message: "Which brain(s) to lint? (space to toggle, enter to confirm)",
+          message: `Which brain(s) to ${verb}? (space to toggle, enter to confirm)`,
           options: brains.map(b => ({
             value: b.name,
             label: b.name === defaultBrain ? `${b.name} ${pc.dim("(default)")}` : b.name,
@@ -1275,7 +1296,15 @@ async function cmdLint(args) {
       targets.push({ label: brain.name, path: brain.path })
     }
   }
+  return { targets, flags: extra }
+}
 
+// `csb lint [targets] [--json]`: run the wiki lint script on each target. Uses
+// each vault's own scripts/lint/wiki-lint.js, or the copy shipped with this
+// package for vaults scaffolded before the script existed.
+async function cmdLint(args) {
+  const { targets, flags } = await pickTargets(args, { verb: "lint", flags: ["--json"] })
+  const json = flags.has("--json")
   let status = 0
   const reports = []
   for (const [i, t] of targets.entries()) {
@@ -1296,6 +1325,32 @@ async function cmdLint(args) {
   }
   if (reports.length) console.log(JSON.stringify(reports, null, 2))
   process.exit(status)
+}
+
+// `csb reindex [targets]`: run `pnpm qmd:reindex` inside each target vault
+// (installing its dependencies first if node_modules is missing).
+async function cmdReindex(args) {
+  const { targets } = await pickTargets(args, { verb: "reindex" })
+  const useSystemPnpm = process.env.CSB_USE_MISE !== "1" && systemPnpmUsable()
+  const pnpmCmd = useSystemPnpm ? ["pnpm"] : ["mise", "exec", "--", "pnpm"]
+  if (!useSystemPnpm && !commandExists("mise"))
+    throw new Error("Need pnpm 10+ or mise on PATH to reindex. Install pnpm (npm i -g pnpm) and retry.")
+  const failed = []
+  for (const [i, t] of targets.entries()) {
+    console.log(`${i ? "\n" : ""}${pc.bold(`── ${t.label}`)} ${pc.dim(t.path)}`)
+    if (!existsSync(join(t.path, "scripts", "qmd", "reindex.ts"))) {
+      console.error(pc.red(`  not a brain vault: no scripts/qmd/reindex.ts in ${t.path}`))
+      failed.push(t.label)
+      continue
+    }
+    const run = cmd => spawnSync(pnpmCmd[0], [...pnpmCmd.slice(1), ...cmd], { cwd: t.path, stdio: "inherit" }).status === 0
+    if (!existsSync(join(t.path, "node_modules")) && !run(["install"])) { failed.push(t.label); continue }
+    if (!run(["qmd:reindex"])) failed.push(t.label)
+  }
+  if (failed.length) {
+    console.error(pc.red(`\nReindex failed for: ${failed.join(", ")}`))
+    process.exit(1)
+  }
 }
 
 async function cmdDoctor() {
@@ -1380,7 +1435,7 @@ async function cmdDoctor() {
           lines.push(ok(`qmd index exists: ${pc.dim(toDisplayPath(b.qmd_index))}`))
         } catch {
           warnings++
-          lines.push(warn(`qmd index missing: ${toDisplayPath(b.qmd_index)}`, `csb exec --brain ${b.name} -- pnpm qmd:reindex`))
+          lines.push(warn(`qmd index missing: ${toDisplayPath(b.qmd_index)}`, `csb reindex ${b.name}`))
         }
       }
     }
@@ -1949,6 +2004,7 @@ const SUBCOMMANDS = new Set([
   "use", "default", "switch",
   "doctor",
   "lint",
+  "reindex",
   "skills",
   "git-token",
 ])
@@ -2012,6 +2068,10 @@ async function main() {
   }
   if (cmd === "lint") {
     await cmdLint(rest)
+    return
+  }
+  if (cmd === "reindex") {
+    await cmdReindex(rest)
     return
   }
   if (cmd === "skills") {
