@@ -60,6 +60,7 @@ jobs:
           check "raw-sources/pdfs/"                        "$VAULT/raw-sources/pdfs"
           check "raw-sources/personal/"                    "$VAULT/raw-sources/personal"
           check ".claude/skills/brain-ingest"              "$VAULT/.claude/skills/brain-ingest"
+          check ".claude/skills/brain-remember"            "$VAULT/.claude/skills/brain-remember"
           check ".claude/skills/brain-search"              "$VAULT/.claude/skills/brain-search"
           check ".claude/skills/brain-refresh"             "$VAULT/.claude/skills/brain-refresh"
           check ".claude/skills/brain-rebuild"             "$VAULT/.claude/skills/brain-rebuild"
@@ -82,13 +83,15 @@ jobs:
           check ".qmd/index.sqlite (qmd:setup succeeded)"  "$VAULT/.qmd/index.sqlite"
           check "~/.claude-second-brain/config.toml"            "$HOME/.claude-second-brain/config.toml"
           check "~/.claude/skills/brain-ingest/SKILL.md"        "$HOME/.claude/skills/brain-ingest/SKILL.md"
+          check "~/.claude/skills/brain-remember/SKILL.md"      "$HOME/.claude/skills/brain-remember/SKILL.md"
           check "~/.claude/skills/brain-search/SKILL.md"        "$HOME/.claude/skills/brain-search/SKILL.md"
           check "~/.claude/skills/brain-refresh/SKILL.md"       "$HOME/.claude/skills/brain-refresh/SKILL.md"
           check "~/.claude/skills/brain-ingest/.csb-version"    "$HOME/.claude/skills/brain-ingest/.csb-version"
+          check "~/.claude/skills/brain-remember/.csb-version"  "$HOME/.claude/skills/brain-remember/.csb-version"
           check "~/.claude/skills/brain-search/.csb-version"    "$HOME/.claude/skills/brain-search/.csb-version"
           check "~/.claude/skills/brain-refresh/.csb-version"   "$HOME/.claude/skills/brain-refresh/.csb-version"
           # Multi-agent layout: canonical copy in ~/.agents/skills, Claude Code symlinks to it
-          for skill in brain-ingest brain-search brain-refresh; do
+          for skill in brain-ingest brain-remember brain-search brain-refresh; do
             check "~/.agents/skills/$skill/SKILL.md"       "$HOME/.agents/skills/$skill/SKILL.md"
             check "~/.agents/skills/$skill/.csb-version"   "$HOME/.agents/skills/$skill/.csb-version"
             if [ -L "$HOME/.claude/skills/$skill" ]; then
@@ -125,7 +128,7 @@ jobs:
           grep_check "CLAUDE.md uses relative INDEX_PATH"      'INDEX_PATH=\.qmd/index\.sqlite' "$VAULT/CLAUDE.md"
           grep_check "setup.ts DB uses relative .qmd path"     '\.qmd.*index\.sqlite'            "$VAULT/scripts/qmd/setup.ts"
           grep_check "config.toml uses default field"          '^default = '                     "$HOME/.claude-second-brain/config.toml"
-          for skill in brain-ingest brain-search brain-refresh; do
+          for skill in brain-ingest brain-remember brain-search brain-refresh; do
             grep_check   "global $skill uses claude-second-brain path" 'claude-second-brain path'                        "$HOME/.claude/skills/$skill/SKILL.md"
             grep_check   "global $skill uses claude-second-brain qmd"  'claude-second-brain qmd'                         "$HOME/.claude/skills/$skill/SKILL.md"
             absent_check "global $skill has no legacy QMD_INDEX"       'INDEX_PATH=\$QMD_INDEX'                          "$HOME/.claude/skills/$skill/SKILL.md"

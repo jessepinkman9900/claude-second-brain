@@ -127,6 +127,7 @@ export default defineConfig({
       items: [
         { text: 'Overview', link: '/skills' },
         { text: '/brain-ingest', link: '/skills/brain-ingest' },
+        { text: '/brain-remember', link: '/skills/brain-remember' },
         { text: '/brain-search', link: '/skills/brain-search' },
         { text: '/brain-refresh', link: '/skills/brain-refresh' },
         { text: '/brain-rebuild', link: '/skills/brain-rebuild' },

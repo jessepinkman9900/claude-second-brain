@@ -41,6 +41,7 @@ The [setup guide](https://jessepinkman9900.github.io/claude-second-brain/getting
 | Skill | What it does |
 |---|---|
 | [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) | Read a source and fold it into the wiki |
+| [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) | Save decisions and learnings from the current conversation |
 | [`/brain-search`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) | Answer a question with citations |
 | [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) | Find broken links, orphans and contradictions |
 | [`/brain-refresh`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-refresh) | Re-index after edits |
