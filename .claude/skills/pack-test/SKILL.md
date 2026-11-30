@@ -98,7 +98,7 @@ grep -q "qmd_index = \"$HOME/.claude-second-brain/test-brain-a/.qmd/index.sqlite
 ### Step 6 — Verify global skills are CLI-backed
 
 ```bash
-for skill in brain-ingest brain-search brain-refresh; do
+for skill in brain-ingest brain-remember brain-search brain-refresh; do
   FILE=~/.claude/skills/$skill/SKILL.md
   SIDECAR=~/.claude/skills/$skill/.csb-version
   [ -f "$FILE" ] || { echo "FAIL: $FILE missing"; continue; }
@@ -223,9 +223,9 @@ $CSB skills --agent goose --copy > /dev/null
 | `.gitignore` (not `.gitignore.template`) | Present in both brains | |
 | `wiki/{index,log,overview}.md`, `sources/`, `qa/` | Present in both brains | |
 | `raw-sources/{articles,pdfs,personal}/` | Present in both brains | |
-| `.claude/skills/` — 5 subdirs | brain-ingest, brain-search, brain-refresh, brain-rebuild, lint | |
-| `~/.agents/skills/brain-{ingest,search,refresh}/` | Real dirs with SKILL.md + `.csb-version` | |
-| `~/.claude/skills/brain-{ingest,search,refresh}` | Symlinks to `~/.agents/skills/…` | |
+| `.claude/skills/` — 6 subdirs | brain-ingest, brain-remember, brain-search, brain-refresh, brain-rebuild, lint | |
+| `~/.agents/skills/brain-{ingest,remember,search,refresh}/` | Real dirs with SKILL.md + `.csb-version` | |
+| `~/.claude/skills/brain-{ingest,remember,search,refresh}` | Symlinks to `~/.agents/skills/…` | |
 | `csb skills --agent windsurf,codex` | Windsurf symlinks + vault `.agents/skills/{lint,brain-rebuild}` | |
 | `scripts/qmd/{setup,reindex}.ts` | Present in both brains, DB hardcoded to `.qmd/index.sqlite` relative | |
 | `scripts/lint/wiki-lint.js` | Present; `node scripts/lint/wiki-lint.js` prints `0 errors` and exits 0 on the fresh wiki | |
@@ -233,7 +233,7 @@ $CSB skills --agent goose --copy > /dev/null
 | `CLAUDE.md` INDEX_PATH | Relative `INDEX_PATH=.qmd/index.sqlite` (no absolute substitution) | |
 | No unpatched tokens | No `__QMD_PATH__`, `__CSB_CONFIG__`, `__BRAIN_NAME__` anywhere in vault | |
 | `~/.claude-second-brain/config.toml` | Present with `default = "test-brain-a"` and 2 `[[brains]]` entries | |
-| Global skills (`~/.claude/skills/brain-{ingest,search,refresh}/SKILL.md`) | Present; reference `claude-second-brain path` + `claude-second-brain qmd`; `.csb-version` sidecar matches package version | |
+| Global skills (`~/.claude/skills/brain-{ingest,remember,search,refresh}/SKILL.md`) | Present; reference `claude-second-brain path` + `claude-second-brain qmd`; `.csb-version` sidecar matches package version | |
 | `csb use <name>` | Rewrites `default = "…"` in config.toml | |
 | `csb path qmd` (positional) | Equal to `csb path --qmd` | |
 | `csb path config` (positional) | Prints `~/.claude-second-brain/config.toml` | |
@@ -247,8 +247,8 @@ $CSB skills --agent goose --copy > /dev/null
 rm -rf ~/.claude-second-brain/test-brain-a
 rm -rf ~/.claude-second-brain/test-brain-b
 rm -f ~/.claude-second-brain/config.toml
-rm -rf ~/.claude/skills/brain-ingest ~/.claude/skills/brain-search ~/.claude/skills/brain-refresh
-rm -rf ~/.agents/skills/brain-ingest ~/.agents/skills/brain-search ~/.agents/skills/brain-refresh
+rm -rf ~/.claude/skills/brain-ingest ~/.claude/skills/brain-remember ~/.claude/skills/brain-search ~/.claude/skills/brain-refresh
+rm -rf ~/.agents/skills/brain-ingest ~/.agents/skills/brain-remember ~/.agents/skills/brain-search ~/.agents/skills/brain-refresh
 rm -rf ~/.codeium/windsurf/skills/brain-* ~/.config/goose/skills/brain-*
 rm claude-second-brain-$(node -p "require('./package.json').version").tgz
 
@@ -263,7 +263,7 @@ gh repo delete test-brain-a --yes 2>/dev/null || true
 gh repo delete test-brain-b --yes 2>/dev/null || true
 ```
 
-> **Note:** If the user had pre-existing `brain-ingest` / `brain-search` / `brain-refresh` global skills from a real vault, they were overwritten by this test. They need to re-run `npx claude-second-brain` or manually re-scaffold a brain to restore them. The config backup in Step 1 protects their brain registry but not their global skills.
+> **Note:** If the user had pre-existing `brain-ingest` / `brain-remember` / `brain-search` / `brain-refresh` global skills from a real vault, they were overwritten by this test. They need to re-run `npx claude-second-brain` or manually re-scaffold a brain to restore them. The config backup in Step 1 protects their brain registry but not their global skills.
 
 ## What failure means
 

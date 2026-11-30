@@ -178,6 +178,25 @@ Run this workflow when the user asks a question against the wiki.
 
 ---
 
+## Remember Workflow
+
+Run this workflow when the user asks to remember something from the current conversation ("remember this", `/brain-remember`). The conversation is the source; everything else follows the Ingest Workflow.
+
+1. **Gather** decisions (with why and what was ruled out), learnings, stable facts and open questions from the conversation. Skip narration and anything obvious from code or git history. Never capture secrets.
+2. **Confirm** the list with the user before writing.
+3. **Create** `wiki/sources/conversation-YYYY-MM-DD-[slug].md` (`type: source-summary`, tag `conversation`) with context (date, repo or directory), abstract, and Decisions / Learnings / Facts / Open questions sections.
+4. **Integrate** as in Ingest steps 4-7: index entry, qmd search for affected pages, update or create topic and entity pages, flag contradictions.
+5. **Log** to `wiki/log.md`:
+   ```
+   ## [YYYY-MM-DD] remember | Subject
+
+   [[wiki/sources/conversation-YYYY-MM-DD-slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
+   source: conversation | hash: -
+   ```
+6. **Commit** as in Ingest step 10, with `git add -- wiki` and the subject `remember: Subject`. Don't push.
+
+---
+
 ## Lint Workflow
 
 Run this workflow periodically or when the user asks to "health-check the wiki."

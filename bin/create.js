@@ -543,7 +543,7 @@ async function deleteCloudflareArtifact({ namespace, repo, accountId }) {
   }
 }
 
-const GLOBAL_SKILLS = ["brain-ingest", "brain-search", "brain-refresh"]
+const GLOBAL_SKILLS = ["brain-ingest", "brain-remember", "brain-search", "brain-refresh"]
 // Vault-local skills: every template skill that isn't global.
 const LOCAL_SKILLS = readdirSync(join(TEMPLATE, ".claude", "skills"), { withFileTypes: true })
   .filter(d => d.isDirectory() && !GLOBAL_SKILLS.includes(d.name))
@@ -1244,7 +1244,7 @@ function printHelp(topic = "top") {
       `  ${c("csb skills [--agent <ids>] [--copy] [--brain <name>]")}`,
       `  ${c("csb skills --list")}   list supported agents and their skills dirs`,
       "",
-      "Global skills (brain-ingest, brain-search, brain-refresh) are written once to",
+      "Global skills (brain-ingest, brain-remember, brain-search, brain-refresh) are written once to",
       `${pc.dim("~/.agents/skills/<name>")} and symlinked into each agent's own global skills dir`,
       `(e.g. ${pc.dim("~/.claude/skills")}). Codex, Cursor, Copilot, Gemini CLI, OpenCode, Amp and Cline`,
       `read ${pc.dim("~/.agents/skills")} directly. Vault-local skills (lint, brain-rebuild) are copied`,

@@ -32,6 +32,8 @@ qmd collections are already registered by the CLI during scaffolding — `csb re
 
 **`/brain-ingest`** — Add a file to `raw-sources/articles/`, `raw-sources/pdfs/`, or `raw-sources/personal/`, then run `/brain-ingest`. Your agent summarizes the source, asks what aspects matter most, updates related wiki pages, flags contradictions, and logs everything.
 
+**`/brain-remember`** — Run it at the end of a working session (or say "remember this"). Your agent pulls the decisions, learnings and open questions out of the conversation, confirms them with you, saves them as a `wiki/sources/conversation-…` page, and folds them into related wiki pages.
+
 **`/brain-search`** — Ask anything: `what do I know about [topic]?` Your agent searches the wiki semantically and returns a cited answer. If it synthesizes multiple pages in a useful way, it offers to file it as a permanent `wiki/qa/` entry.
 
 **`/lint`** — Health-check the wiki. Finds orphan pages, broken links, unresolved contradictions, and data gaps. Reports findings and fixes what it can.
@@ -145,9 +147,9 @@ claude-second-brain/
 
 ## Installing and updating skills
 
-Skills are [Agent Skills](https://agentskills.io) — `SKILL.md` folders your agent loads (slash commands in Claude Code). Claude Code reads them from `.claude/skills/`; Codex, Cursor, Copilot and others read `.agents/skills/`. The wiki ships with `/brain-ingest`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, and `/lint` pre-installed.
+Skills are [Agent Skills](https://agentskills.io) — `SKILL.md` folders your agent loads (slash commands in Claude Code). Claude Code reads them from `.claude/skills/`; Codex, Cursor, Copilot and others read `.agents/skills/`. The wiki ships with `/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, and `/lint` pre-installed.
 
-They follow the [Agent Skills](https://agentskills.io/specification) format, so other agents can use them too. The global skills (`/brain-ingest`, `/brain-search`, `/brain-refresh`) live in `~/.agents/skills/`, with symlinks from agent-specific folders such as `~/.claude/skills/`. The vault-local skills (`/brain-rebuild`, `/lint`) are copied into `.agents/skills/` (and other agent folders) for each agent you picked at setup. To add an agent later:
+They follow the [Agent Skills](https://agentskills.io/specification) format, so other agents can use them too. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) live in `~/.agents/skills/`, with symlinks from agent-specific folders such as `~/.claude/skills/`. The vault-local skills (`/brain-rebuild`, `/lint`) are copied into `.agents/skills/` (and other agent folders) for each agent you picked at setup. To add an agent later:
 
 ```bash
 npx claude-second-brain skills --agent codex,cursor
@@ -164,7 +166,7 @@ npx claude-second-brain upgrade
 Or pull the latest skills from the upstream template:
 
 ```bash
-# Install or update all 5 wiki skills
+# Install or update all 6 wiki skills
 npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills -a claude-code -y
 
 # Or update a specific skill

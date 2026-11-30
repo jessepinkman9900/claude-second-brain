@@ -6,6 +6,32 @@ description: "Release history for the claude-second-brain npm package and its ag
 
 A running record of every released version of `claude-second-brain` on npm. Newest releases first. For auto-generated notes and tags, see the [GitHub releases](https://github.com/jessepinkman9900/claude-second-brain/releases) page.
 
+## v1.4.0 — 2026-11-30
+
+Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
+
+**New skill:**
+- [`/brain-remember`](/skills/brain-remember) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
+
+**Ingest:**
+- [`/brain-ingest`](/skills/brain-ingest) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
+- "Ingest everything new" checks every file in `raw-sources/`, lists the new and changed ones, and ingests each in turn.
+- A URL is saved to `raw-sources/articles/` before it is ingested, so the original survives if the page changes. Existing raw sources are never overwritten.
+- In a git vault each ingest is committed on its own (`ingest: Title`), so it is easy to review or `git revert`. Nothing is pushed.
+
+**Lint:**
+- `/lint` now starts from a dependency-free script, `scripts/lint/wiki-lint.js` (`pnpm lint:wiki`), that finds broken links, orphans, bad frontmatter, short links and open contradictions in one pass. The agent reads its JSON instead of every page.
+- New [`csb lint`](/cli/lint) runs it on one brain, several, `--all`, or any folder with `--path`, and exits 1 on errors.
+
+**CLI:**
+- New [`csb create <name>`](/cli/create) is the main way to make a brain. `csb <name>` still works. Brain names that match a csb command (`ls`, `lint`, `doctor`, …) are rejected, so `csb create one` no longer makes a brain called `create`.
+- New [`csb upgrade`](/cli/upgrade) brings existing brains up to date: it refreshes `CLAUDE.md`, the vault skills, scripts and `package.json`, adds missing `.gitignore` lines, untracks a committed search index, and updates the global skills. It shows the plan first and keeps files you edited unless you choose otherwise. Existing users: run `csb upgrade --all` to pick up everything in this release, including `/brain-remember`.
+- New [`csb reindex`](/cli/reindex) rebuilds the search index for one or more brains from any directory. The next-steps box after creating a brain now points to it.
+- `csb doctor` warns when a brain hasn't been upgraded to this release, and suggests `csb reindex` when an index is missing.
+
+**Template:**
+- pnpm's native build allowlist moved to `pnpm-workspace.yaml`, so pnpm 11 and later build `better-sqlite3` and `node-llama-cpp` without warnings.
+
 ## v1.3.0 — 2026-11-27
 
 A rebuilt docs site that agents and search engines can read, and a template fix so the search index is never committed.
