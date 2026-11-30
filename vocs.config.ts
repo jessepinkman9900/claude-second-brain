@@ -85,7 +85,7 @@ export default defineConfig({
       collapsed: false,
       items: [
         { text: 'Commands', link: '/cli' },
-        { text: 'csb', link: '/cli/create' },
+        { text: 'csb create', link: '/cli/create' },
         { text: 'ls', link: '/cli/ls' },
         { text: 'use', link: '/cli/use' },
         { text: 'rm', link: '/cli/rm' },

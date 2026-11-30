@@ -897,8 +897,8 @@ function printHelp(topic = "top") {
         `${pc.bold("claude-second-brain")} v${version}  ${pc.dim("(alias: csb)")}`,
         "",
         "Usage:",
-        `  ${c("csb")}                              create a new brain (interactive)`,
-        `  ${c("csb <name>")}                       create a new brain named <name>`,
+        `  ${c("csb create [<name>]")}              create a new brain (prompts for what you leave out)`,
+        `  ${c("csb <name>")}                       shortcut for \`csb create <name>\``,
         `  ${c("csb ls")}                           list all brains (default marked with *)`,
         `  ${c("csb use <name>")}                   set the default brain`,
         `  ${c("csb rm [<name>…]")}                 remove brains + their folders`,
@@ -934,6 +934,25 @@ function printHelp(topic = "top") {
       ]
       console.log(lines.join("\n"))
     },
+    create: () => console.log([
+      `${pc.bold("csb create")} — create a new brain`,
+      "",
+      "Usage:",
+      `  ${c("csb create [<name>] [--agent <ids>] [--copy]")}`,
+      `  ${c("csb [<name>] [--agent <ids>] [--copy]")}  ${pc.dim("(shortcut)")}`,
+      "",
+      "Scaffolds the brain at ~/.claude-second-brain/<name>, installs dependencies,",
+      "registers qmd collections, sets up git and installs agent skills.",
+      "Without a name it asks for one. A name can't be a csb command (ls, lint, …).",
+      "",
+      "Options:",
+      `  ${c("--agent, -a <ids>")}  agents to install skills for (comma-separated, or \`all\`; env: CSB_AGENTS)`,
+      `  ${c("--copy")}             copy skills into each agent dir instead of symlinking`,
+      "",
+      "Examples:",
+      `  ${c("csb create work")}`,
+      `  ${c("csb create work --agent claude-code,codex")}`,
+    ].join("\n")),
     path: () => console.log([
       `${pc.bold("csb path")} — print a path for the default (or named) brain`,
       "",
@@ -1111,7 +1130,7 @@ async function resolveBrain(name) {
   try {
     content = await readFile(CSB_CONFIG, "utf8")
   } catch {
-    throw new Error(`No config at ${CSB_CONFIG}. Run \`claude-second-brain <name>\` to create your first brain.`)
+    throw new Error(`No config at ${CSB_CONFIG}. Run \`claude-second-brain create <name>\` to create your first brain.`)
   }
   const { defaultBrain, brains } = parseConfig(content)
   const target = name || defaultBrain
@@ -1119,7 +1138,7 @@ async function resolveBrain(name) {
     const available = brains.map(b => b.name).join(", ")
     const hint = available
       ? `Quick fix: \`csb use <name>\` (available: ${available}), or pass --brain <name>.`
-      : `Run \`csb <name>\` to create your first brain.`
+      : `Run \`csb create <name>\` to create your first brain.`
     throw new Error(`No default brain set in config.toml. ${hint}`)
   }
   const entry = brains.find(b => b.name === target)
@@ -1137,7 +1156,7 @@ async function setDefaultBrain(name) {
   try {
     content = await readFile(CSB_CONFIG, "utf8")
   } catch {
-    throw new Error(`No config at ${CSB_CONFIG}. Run \`csb <name>\` to create your first brain.`)
+    throw new Error(`No config at ${CSB_CONFIG}. Run \`csb create <name>\` to create your first brain.`)
   }
   const { defaultBrain, brains, header } = parseConfig(content)
   if (!brains.find(b => b.name === name)) {
@@ -1438,13 +1457,13 @@ async function cmdDoctor() {
     lines.push(ok(`config readable at ${pc.dim(toDisplayPath(CSB_CONFIG))}`))
   } catch {
     failures++
-    lines.push(fail(`no config at ${toDisplayPath(CSB_CONFIG)}`, "csb <name>  # create your first brain"))
+    lines.push(fail(`no config at ${toDisplayPath(CSB_CONFIG)}`, "csb create <name>  # create your first brain"))
   }
 
   if (parsed) {
     if (parsed.brains.length === 0) {
       warnings++
-      lines.push(warn("no brains registered", "csb <name>  # create your first brain"))
+      lines.push(warn("no brains registered", "csb create <name>  # create your first brain"))
     } else {
       lines.push(ok(`${parsed.brains.length} brain${parsed.brains.length === 1 ? "" : "s"} registered`))
       if (parsed.defaultBrain) {
@@ -1525,7 +1544,7 @@ async function listBrains() {
     content = await readFile(CSB_CONFIG, "utf8")
   } catch {
     p.intro(`${pc.bgCyan(pc.black(" claude-second-brain "))} v${version}`)
-    p.log.info("No brains yet. Run `claude-second-brain <name>` to create one.")
+    p.log.info("No brains yet. Run `claude-second-brain create <name>` to create one.")
     p.outro("")
     return
   }
@@ -1757,6 +1776,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       message: "Name of the brain?",
       placeholder: "my-brain",
       defaultValue: "my-brain",
+      validate: v => RESERVED_NAMES.has((v || "").trim().toLowerCase()) ? `"${v.trim()}" is a csb command. Pick another name.` : undefined,
     })
     if (p.isCancel(answer)) { p.cancel("Setup cancelled."); process.exit(0) }
     targetName = answer
@@ -1768,6 +1788,12 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
   // separators, traversal components and characters that corrupt the config.
   if (!targetName.trim() || targetName === "." || targetName === ".." || /[/\\"\x00-\x1f\x7f]/.test(targetName)) {
     throw new Error("Brain name must be a single directory name without quotes or control characters.")
+  }
+  // A brain named after a command can't be reached with the `csb <name>`
+  // shortcut and is usually a typo (`csb create lint`), so refuse it in every form.
+  const lowered = targetName.trim().toLowerCase()
+  if (RESERVED_NAMES.has(lowered)) {
+    throw new Error(`"${targetName}" is a csb command, so it can't be a brain name. Pick another, e.g. \`csb create my-${lowered}\`.`)
   }
 
   const toDisplayPath = p => p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
@@ -2043,6 +2069,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
 
 const SUBCOMMANDS = new Set([
   "help", "--help", "-h",
+  "create",
   "ls", "list",
   "rm", "remove",
   "path",
@@ -2054,6 +2081,12 @@ const SUBCOMMANDS = new Set([
   "reindex",
   "skills",
   "git-token",
+])
+// Words a brain can't be named: every subcommand and alias, plus a few
+// likely future ones, so `csb <name>` never shadows a command.
+const RESERVED_NAMES = new Set([
+  ...[...SUBCOMMANDS].filter(c => !c.startsWith("-")),
+  "new", "upgrade", "version",
 ])
 
 async function main() {
@@ -2125,8 +2158,8 @@ async function main() {
     await cmdSkills(rest)
     return
   }
-  // `csb [<name>] [--agent <ids>] [--copy]`
-  const createArgs = cmd === undefined ? rest : [cmd, ...rest]
+  // `csb create [<name>] [--agent <ids>] [--copy]`, or the `csb [<name>] …` shortcut
+  const createArgs = cmd === undefined || cmd === "create" ? rest : [cmd, ...rest]
   const { agents, copy, rest: positional } = parseAgentFlags(createArgs)
   const unknownFlag = positional.find(a => a.startsWith("-"))
   if (unknownFlag) throw new Error(`Unknown option: ${unknownFlag}. Run \`csb help\`.`)
