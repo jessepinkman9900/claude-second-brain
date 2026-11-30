@@ -109,6 +109,13 @@ function runInteractive(cmd, cwd) {
   return result.status === 0
 }
 
+// True when `csb` resolves to a global install. Under npx, PATH also holds the
+// package's own temporary bin, so look outside npm's _npx cache.
+function globalCsb() {
+  const r = spawnSync("which", ["-a", "csb"], { stdio: "pipe", encoding: "utf8" })
+  return (r.stdout || "").split("\n").some(p => p.trim() && !p.includes("_npx") && !p.includes("node_modules/.bin"))
+}
+
 function commandExists(cmd) {
   const result = spawnSync("which", [cmd], { stdio: "pipe" })
   return result.status === 0
@@ -918,7 +925,7 @@ function printHelp(topic = "top") {
         `  ${c('csb qmd query -c wiki "distributed systems"')}`,
         `  ${c("csb path qmd")}`,
         `  ${c("csb use work")}`,
-        `  ${c("csb exec -- pnpm qmd:reindex")}`,
+        `  ${c("csb reindex")}`,
         "",
         `Config: ${pc.dim(CSB_CONFIG)}`,
         brains.length === 0
@@ -1276,7 +1283,7 @@ async function pickTargets(args, { verb, flags = [] }) {
     else if (!names.length && !paths.length) {
       if (brains.length > 1 && process.stdin.isTTY && !extra.has("--json")) {
         const pick = await p.multiselect({
-          message: `Which brain(s) to ${verb}? (space to toggle, enter to confirm)`,
+          message: `Which brain(s) to ${verb}? (space to toggle, a for all, enter to confirm)`,
           options: brains.map(b => ({
             value: b.name,
             label: b.name === defaultBrain ? `${b.name} ${pc.dim("(default)")}` : b.name,
@@ -1565,7 +1572,7 @@ async function removeBrain(names, { yes = false, remoteMode = "ask" } = {}) {
 
   if (!names || names.length === 0) {
     const pick = await p.multiselect({
-      message: "Which brain(s) to remove? (space to toggle, enter to confirm)",
+      message: "Which brain(s) to remove? (space to toggle, a for all, enter to confirm)",
       options: brains.map(b => ({
         value: b.name,
         label: b.name === defaultBrain ? `${b.name} ${pc.dim("(default)")}` : b.name,
@@ -1991,6 +1998,9 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
   await writeConfig(targetName, targetDir, qmdPath, gitRemote)
   spin.stop(`Config updated → ${pc.dim(toDisplayPath(CSB_CONFIG))}`)
 
+  // Next steps. `csb` only exists after a global install; npx users get the
+  // npx form so the command they copy works.
+  const csbBin = process.env.npm_command === "exec" && !globalCsb() ? "npx claude-second-brain" : "csb"
   // Next steps
   const brainDisplayPath = toDisplayPath(targetDir)
   const remoteSteps = remoteProblem
@@ -2006,7 +2016,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       ]
     : remoteProvider === "cloudflare"
     ? [
-        `${pc.cyan(`csb git-token${targetName ? ` ${targetName}` : ""}`)}  ${pc.dim("# renew the git push/pull token (expires in 90 days)")}`,
+        `${pc.cyan(`${csbBin} git-token${targetName ? ` ${targetName}` : ""}`)}  ${pc.dim("# renew the git push/pull token (expires in 90 days)")}`,
       ]
     : remoteProvider === "none"
       ? [
@@ -2016,8 +2026,8 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       : []
 
   const nextSteps = [
+    `${pc.cyan(`${csbBin} reindex${targetName ? ` ${targetName}` : ""}`)}  ${pc.dim("# first run downloads ~2GB of models")}`,
     `${pc.cyan(`cd ${brainDisplayPath}`)}`,
-    `${pc.cyan("pnpm qmd:reindex")}  ${pc.dim("# first run downloads ~2GB of embedding models")}`,
     ...agentLaunchSteps(agents),
     ...remoteSteps,
   ].join("\n")

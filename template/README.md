@@ -14,13 +14,13 @@ Inspired by [Andrej Karpathy's approach to LLM-powered knowledge management](htt
 
 ```bash
 # 1. Generate vector embeddings (first run downloads ~2GB of GGUF models — once per machine)
-pnpm qmd:reindex
+csb reindex __BRAIN_NAME__   # or: npx claude-second-brain reindex __BRAIN_NAME__
 
 # 2. Open your agent in this folder (Claude Code, Codex, Cursor, Copilot, …)
 claude   # or: codex, cursor ., gemini, opencode, …
 ```
 
-qmd collections are already registered by the CLI during scaffolding — `pnpm qmd:reindex` just needs to build the index.
+qmd collections are already registered by the CLI during scaffolding — `csb reindex` just needs to build the index. Inside this folder, `pnpm qmd:reindex` does the same thing.
 
 **Then open this folder in Obsidian.** The Git plugin is pre-configured — enable it in Obsidian settings and your wiki syncs automatically.
 
@@ -195,7 +195,7 @@ csb use <name>                     # switch the default brain
 csb rm <name>                      # remove a brain
 csb path qmd                       # print the default brain's qmd index
 csb qmd query -c wiki "<terms>"    # run qmd against the default brain
-csb exec -- pnpm qmd:reindex       # run any command inside the default brain
+csb exec -- git status             # run any command inside the default brain
 csb lint                           # check wikis for broken links and orphans
 csb reindex                        # refresh the qmd search index
 csb doctor                         # verify tools, config, and each brain

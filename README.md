@@ -30,7 +30,7 @@ Needs Node 22+ and an agent that supports [Agent Skills](https://agentskills.io)
 ## Quickstart
 
 1. **Create a brain.** Run `npx claude-second-brain` and answer four prompts.
-2. **Build the search index.** Run `pnpm qmd:reindex` in the new brain folder. The first run downloads about 2GB of models, once per machine.
+2. **Build the search index.** Run `csb reindex`. The first run downloads about 2GB of models, once per machine.
 3. **Add a source.** Save an article to `raw-sources/articles/` and run `/brain-ingest` in your agent.
 4. **Ask.** Run `/brain-search` with a question and get an answer that cites your wiki pages.
 

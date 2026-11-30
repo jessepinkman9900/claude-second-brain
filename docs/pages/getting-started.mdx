@@ -37,7 +37,7 @@ Creates the brain at `~/.claude-second-brain/my-brain/`, registers it in `~/.cla
 ## Step 2 — Generate vector embeddings
 
 ```bash
-cd ~/.claude-second-brain/my-brain && pnpm qmd:reindex
+csb reindex my-brain    # or: npx claude-second-brain reindex my-brain
 ```
 
 Generates local vector embeddings. First run downloads ~2GB of GGUF models — once.
