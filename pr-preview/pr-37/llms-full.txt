@@ -19,6 +19,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/skills.md): csb skills installs or updates the claude-second-brain Agent Skills for Claude Code, Codex, Cursor, GitHub Copilot and 11 more agents, using the same layout as npx skills.
 - [csb git-token](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/git-token.md): csb git-token mints a new Cloudflare Artifacts git token for a claude-second-brain brain and saves it in the vault's .git/config so git push and pull work again.
 - [csb lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
+- [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -233,6 +234,7 @@ csb ls
 * [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/remotes/cloudflare-artifacts) brain.
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
+* [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -887,6 +889,54 @@ Displays help message.
 csb lint --help
 ```
 
+<!-- Source: /cli/reindex -->
+
+# csb reindex
+
+Refresh the qmd search index from any directory. It picks up new and changed files and regenerates the vector embeddings.
+
+## Usage
+
+```bash
+csb reindex [<name>…] [--brain <name>] [--path <dir>] [--all]
+```
+
+With no target, `csb reindex` shows a multi-select of your registered brains with the default brain preselected, and reindexes each one you pick. When there's no terminal to prompt in, it reindexes the default brain.
+
+It runs `pnpm qmd:reindex` inside each vault, the same as [`/brain-refresh`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/skills/brain-refresh). If the vault has no `node_modules`, it runs `pnpm install` first. It uses the pnpm on your PATH when it's version 10 or newer, otherwise `mise exec -- pnpm` (set `CSB_USE_MISE=1` to always use mise). The first run downloads about 2GB of embedding models.
+
+Exits 1 if any target fails or isn't a brain vault (no `scripts/qmd/reindex.ts`). The other targets still run.
+
+## Options
+
+### `<name>`, --brain \<name>
+
+Reindex a registered brain. Repeat to reindex several.
+
+```bash
+csb reindex work personal
+```
+
+### --path \<dir>
+
+Reindex any brain vault folder, registered or not. Repeatable. `--vault` is an alias.
+
+```bash
+csb reindex --path ~/notes/my-vault
+```
+
+### --all
+
+Reindex every registered brain.
+
+### -h, --help
+
+Displays help message.
+
+```bash
+csb reindex --help
+```
+
 <!-- Source: /cli/doctor -->
 
 # csb doctor
@@ -906,6 +956,8 @@ csb doctor
 * At least one registered brain, and a default brain that resolves.
 * For each brain: the `path` directory and the `qmd_index` file exist.
 * Each global skill is installed in `~/.agents/skills` at this release's version.
+
+A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-37/cli/reindex).
 
 Each failed or warning check prints a `Fix:` hint with the exact command to run. Exits non-zero when a check fails.
 
