@@ -19,6 +19,7 @@ csb doctor
 - At least one registered brain, and a default brain that resolves.
 - For each brain: the `path` directory and the `qmd_index` file exist, and its schema and vault skills are from this release (see [`csb upgrade`](/cli/upgrade)).
 - Each global skill is installed in `~/.agents/skills` at this release's version.
+- Whether the background [`csb mcp`](/cli/mcp) server is running, answering, and on this release. Not running is fine: agents can launch `csb mcp serve` themselves.
 
 A missing qmd index points you at [`csb reindex`](/cli/reindex).
 

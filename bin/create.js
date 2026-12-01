@@ -11,13 +11,13 @@ import {
   AGENTS, AGENT_IDS, CANONICAL_GLOBAL_DIR, detectAgents,
   installProjectSkills, linkGlobalSkill, parseAgentFlags, resolveAgents, writeCanonicalSkill,
 } from "./agents.js"
+import { CSB_CONFIG, CSB_ROOT, parseConfig } from "./config.js"
+import { cmdMcp, getMcpStatus } from "./mcp.js"
 import { applyUpgrade, compareVersions, managedEntries, planHasChanges, planUpgrade, readManifest, writeManifest } from "./upgrade.js"
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const TEMPLATE = join(__dirname, "../template")
 const { version } = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"))
-const CSB_ROOT   = join(homedir(), ".claude-second-brain")
-const CSB_CONFIG = join(CSB_ROOT, "config.toml")
 
 // Non-interactive commands — output piped (won't corrupt spinner)
 function run(cmd, cwd) {
@@ -1022,29 +1022,6 @@ async function cmdUpgrade(args) {
   if (failed > 0) process.exitCode = 1
 }
 
-function parseConfig(content) {
-  if (!content) return { defaultBrain: null, brains: [], header: "" }
-  const blocks = content.split(/\n(?=\[\[brains\]\])/)
-  const header = blocks[0] || ""
-  // Prefer `default = …` over legacy `active = …` so existing configs upgrade
-  // transparently on the next write.
-  const defaultMatch =
-    header.match(/^default\s*=\s*"([^"]+)"/m) ||
-    header.match(/^active\s*=\s*"([^"]+)"/m)
-  const brains = blocks.slice(1).map(block => {
-    const get = re => (block.match(re) || [])[1] || ""
-    return {
-      raw: block,
-      name: get(/^name\s*=\s*"([^"]+)"/m),
-      path: get(/^path\s*=\s*"([^"]+)"/m),
-      qmd_index: get(/^qmd_index\s*=\s*"([^"]*)"/m),
-      created: get(/^created\s*=\s*"([^"]*)"/m),
-      git_remote: get(/^git_remote\s*=\s*"([^"]*)"/m),
-    }
-  }).filter(b => b.name)
-  return { defaultBrain: defaultMatch ? defaultMatch[1] : null, brains, header }
-}
-
 function hasHelpFlag(args, forwardAfterSeparator = false) {
   const separator = forwardAfterSeparator ? args.indexOf("--") : -1
   const ownArgs = separator === -1 ? args : args.slice(0, separator)
@@ -1083,6 +1060,7 @@ function printHelp(topic = "top") {
         `  ${c("csb lint [<name>…] [--path <dir>]")} check wikis for broken links and orphans`,
         `  ${c("csb reindex [<name>…] [--path <dir>]")}  refresh the qmd search index`,
         `  ${c("csb upgrade [<name>…|--all]")}      update a brain's schema, skills and scripts`,
+        `  ${c("csb mcp <command>")}                local MCP server: serve, start, stop, status, install`,
         `  ${c("csb doctor")}                       verify your setup and suggest fixes`,
         `  ${c("csb help [<command>]")}             show help for a command`,
         "",
@@ -1306,12 +1284,48 @@ function printHelp(topic = "top") {
       `  ${c("-y, --yes")}    apply without asking (required when not in a terminal)`,
       `  ${c("--force")}      also overwrite files you edited, and allow downgrades`,
     ].join("\n")),
+    mcp: () => console.log([
+      `${pc.bold("csb mcp")} — a local, read-only MCP server over all your brains`,
+      "",
+      "Usage:",
+      `  ${c("csb mcp serve [--http] [--port <n>]")}   run the server in the foreground (stdio by default)`,
+      `  ${c("csb mcp start [--port <n>]")}            run one shared HTTP server in the background`,
+      `  ${c("csb mcp stop")}                          stop the background server`,
+      `  ${c("csb mcp restart [--port <n>]")}          stop, then start (keeps the port)`,
+      `  ${c("csb mcp status [--json]")}               pid, url, uptime, brains; exits 3 when not running`,
+      `  ${c("csb mcp logs [-n <lines>] [-f]")}        show (or follow) the background server's log`,
+      `  ${c("csb mcp install [--agent <ids>] [--http] [--port <n>]")}`,
+      `                                        register csb with Claude Code and Codex (user scope)`,
+      `  ${c("csb mcp uninstall [--agent <ids>]")}     remove that registration`,
+      "",
+      "Tools: list_brains, search (qmd: search | vsearch | query, across every brain or one),",
+      "and read_page (a vault-relative path or [[wikilink]]). Brains are read from config.toml",
+      "on each call, so new brains show up without a restart.",
+      "",
+      "Two ways to connect an agent:",
+      `  ${pc.dim("stdio")}  the agent launches ${c("csb mcp serve")} itself, one per session. Nothing to start.`,
+      `  ${pc.dim("http")}   ${c("csb mcp start")} runs one server at ${c("http://127.0.0.1:7878/mcp")} that every agent shares.`,
+      "",
+      "Local only, no auth: HTTP binds to 127.0.0.1 and rejects requests with a non-local Host or Origin.",
+      `State lives in ${pc.dim("~/.claude-second-brain/mcp/")} (server.json, server.log).`,
+      "",
+      "Options:",
+      `  ${c("--port <n>")}         HTTP port (default 7878; env: CSB_MCP_PORT)`,
+      `  ${c("--agent, -a <ids>")}  install for: claude, codex, or all (default: the ones found)`,
+      `  ${c("--http")}             (install) point agents at the background server instead of stdio`,
+      "",
+      "Examples:",
+      `  ${c("csb mcp install")}                ${pc.dim("# agents launch csb mcp serve over stdio")}`,
+      `  ${c("csb mcp start && csb mcp install --http")}`,
+      `  ${c("npx @modelcontextprotocol/inspector csb mcp serve")}`,
+    ].join("\n")),
     doctor: () => console.log([
       `${pc.bold("csb doctor")} — verify your setup and suggest fixes`,
       "",
       "Checks required and optional tools (gh, mise, pnpm, wrangler),",
       "the central config, each registered brain's path and qmd index, and whether",
-      "the global skills in ~/.agents/skills match this release.",
+      "the global skills in ~/.agents/skills match this release,",
+      "and whether the background `csb mcp` server is healthy.",
       "Prints a `Fix:` hint under each failing check.",
     ].join("\n")),
   }
@@ -1730,6 +1744,27 @@ async function cmdDoctor() {
     } else {
       lines.push(ok(`${name} v${v} ${pc.dim(toDisplayPath(canonical))}`))
     }
+  }
+
+  // MCP server (optional: agents can also launch `csb mcp serve` over stdio)
+  lines.push("")
+  lines.push(pc.bold("MCP server"))
+  const mcp = await getMcpStatus()
+  if (mcp.state === "running") {
+    if (mcp.version !== version) {
+      warnings++
+      lines.push(warn(`csb mcp is running v${mcp.version} at ${mcp.url} (this release is v${version})`, "csb mcp restart"))
+    } else {
+      lines.push(ok(`csb mcp running at ${mcp.url} ${pc.dim(`(pid ${mcp.pid})`)}`))
+    }
+  } else if (mcp.state === "unresponsive") {
+    warnings++
+    lines.push(warn(`csb mcp (pid ${mcp.pid}) isn't answering on port ${mcp.port}`, "csb mcp restart"))
+  } else if (mcp.state === "stale") {
+    warnings++
+    lines.push(warn(`stale pid file for pid ${mcp.pid}: the background server died`, "csb mcp start  # or csb mcp stop to clean up"))
+  } else {
+    lines.push(ok(`background server not running ${pc.dim("(optional: csb mcp start, or agents launch csb mcp serve)")}`))
   }
 
   p.note(lines.join("\n"), "Checks")
@@ -2291,6 +2326,7 @@ const SUBCOMMANDS = new Set([
   "skills",
   "git-token",
   "upgrade",
+  "mcp",
 ])
 // Words a brain can't be named: every subcommand and alias, plus a few
 // likely future ones, so `csb <name>` never shadows a command.
@@ -2370,6 +2406,10 @@ async function main() {
   }
   if (cmd === "upgrade") {
     await cmdUpgrade(rest)
+    return
+  }
+  if (cmd === "mcp") {
+    await cmdMcp(rest, { printHelp })
     return
   }
   // `csb create [<name>] [--agent <ids>] [--copy]`, or the `csb [<name>] …` shortcut

@@ -208,6 +208,7 @@ csb exec -- git status             # run any command inside the default brain
 csb lint                           # check wikis for broken links and orphans
 csb reindex                        # refresh the qmd search index
 csb upgrade                        # update this brain's schema and skills to the latest csb
+csb mcp start                      # local MCP server over your brains (also: stop, status, install)
 csb doctor                         # verify tools, config, and each brain
 ```
 

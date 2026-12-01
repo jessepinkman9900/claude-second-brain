@@ -172,6 +172,15 @@ jobs:
             echo "FAIL: csb reindex --help"; fail=1
           fi
 
+          # `csb mcp`: background HTTP server lifecycle (stdio is covered by tests/mcp.test.js)
+          if $CSB mcp start --port 7979 && $CSB mcp status | grep -q 'running' \
+             && curl -sf http://127.0.0.1:7979/health | grep -q '"test-vault"' \
+             && $CSB mcp stop && { $CSB mcp status > /dev/null; [ $? -eq 3 ]; }; then
+            echo "PASS: csb mcp start/status/stop"
+          else
+            echo "FAIL: csb mcp start/status/stop"; fail=1; $CSB mcp stop || true
+          fi
+
           # `csb path qmd` (positional) should match `csb path --qmd` (legacy)
           POS_QMD=$($CSB path qmd 2>/dev/null)
           LEGACY_QMD=$($CSB path --qmd 2>/dev/null)

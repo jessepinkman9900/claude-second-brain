@@ -1,5 +1,5 @@
 ---
-description: "Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, and run csb doctor."
+description: "Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, run a local MCP server, and run csb doctor."
 ---
 
 # Commands
@@ -63,6 +63,7 @@ csb ls
 - [`csb lint [<name>…] [--path <dir>]`](/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 - [`csb reindex [<name>…] [--path <dir>]`](/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 - [`csb upgrade [<name>…]`](/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
+- [`csb mcp <command>`](/cli/mcp): Run a local, read-only MCP server over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
 - [`csb doctor`](/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -89,6 +90,7 @@ csb help qmd
 | `CSB_SKIP_SKILL_UPDATES` | Set to `1` to update outdated global skills without prompting. |
 | `CLOUDFLARE_API_TOKEN` | API token with Artifacts Read and Edit. Used instead of your `wrangler` login. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account to use when your login can see more than one. |
+| `CSB_MCP_PORT` | Port for the [`csb mcp`](/cli/mcp) HTTP server. Default `7878`. |
 | `CLAUDE_CONFIG_DIR` | Where Claude Code reads its config. Skills for Claude Code go in its `skills/` folder. |
 
 ## Exit status

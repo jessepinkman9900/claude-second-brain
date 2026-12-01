@@ -109,6 +109,7 @@ export default defineConfig({
         { text: 'lint', link: '/cli/lint' },
         { text: 'reindex', link: '/cli/reindex' },
         { text: 'upgrade', link: '/cli/upgrade' },
+        { text: 'mcp', link: '/cli/mcp' },
         { text: 'doctor', link: '/cli/doctor' },
       ],
     },
