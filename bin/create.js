@@ -168,8 +168,18 @@ function fitLine(msg) {
   const plain = stripAnsi(oneLine)
   return plain.length > max ? plain.slice(0, max - 1) + "…" : oneLine
 }
+// Ctrl-C (or Esc) at a prompt aborts the whole command. Exit with the shell's
+// SIGINT convention (128 + 2) so scripts and `&&` chains see the cancel.
+const CANCEL_EXIT_CODE = 130
+function exitCancelled(message = "Cancelled.") {
+  p.cancel(message)
+  process.exit(CANCEL_EXIT_CODE)
+}
+
+// clack's spinner installs its own SIGINT handler, which replaces Node's
+// default exit, so without onCancel Ctrl-C would print a note and keep going.
 function makeSpinner() {
-  const spin = p.spinner()
+  const spin = p.spinner({ onCancel: () => process.exit(CANCEL_EXIT_CODE) })
   return {
     start: msg => spin.start(fitLine(msg)),
     message: msg => spin.message(fitLine(msg)),
@@ -286,7 +296,7 @@ async function resolveCloudflareAccountId(token, { interactive = false } = {}) {
     message: "Which Cloudflare account?",
     options: accounts.map(a => ({ value: a.id, label: a.name, hint: a.id })),
   })
-  if (p.isCancel(picked)) return { error: "no account selected" }
+  if (p.isCancel(picked)) exitCancelled()
   return { id: picked, name: accounts.find(a => a.id === picked)?.name }
 }
 
@@ -605,10 +615,7 @@ async function planGlobalSkillInstall({ isInteractive }) {
     ],
     initialValue: "update-all",
   })
-  if (p.isCancel(mode)) {
-    for (const m of mismatches) decisions[m.name] = "skip"
-    return decisions
-  }
+  if (p.isCancel(mode)) exitCancelled()
 
   if (mode === "update-all") {
     for (const m of mismatches) decisions[m.name] = "install"
@@ -620,7 +627,8 @@ async function planGlobalSkillInstall({ isInteractive }) {
         message: `Update "${m.name}" from v${m.installed} → v${version}?`,
         initialValue: true,
       })
-      decisions[m.name] = p.isCancel(ok) || !ok ? "skip" : "install"
+      if (p.isCancel(ok)) exitCancelled()
+      decisions[m.name] = ok ? "install" : "skip"
     }
   }
   return decisions
@@ -826,7 +834,7 @@ async function cmdSkills(args) {
   const isInteractive = Boolean(process.stdin.isTTY)
   p.intro(`${pc.bgCyan(pc.black(" csb skills "))} v${version}`)
   const agents = await resolveAgents({ explicit, isInteractive, prompts: p })
-  if (!agents) { p.cancel("Cancelled."); process.exit(0) }
+  if (!agents) exitCancelled()
 
   const spin = makeSpinner()
   spin.start("Installing global skills")
@@ -946,7 +954,8 @@ async function cmdUpgrade(args) {
 
     if (!yes) {
       const ok = await p.confirm({ message: `Apply these changes to ${brain.name}?`, initialValue: true })
-      if (p.isCancel(ok) || !ok) { p.log.info(`${brain.name}: skipped`); continue }
+      if (p.isCancel(ok)) exitCancelled()
+      if (!ok) { p.log.info(`${brain.name}: skipped`); continue }
     }
 
     const overwrite = new Set()
@@ -964,7 +973,8 @@ async function cmdUpgrade(args) {
           ],
           initialValue: "keep",
         })
-        if (p.isCancel(choice) || choice === "keep") break
+        if (p.isCancel(choice)) exitCancelled()
+        if (choice === "keep") break
         if (choice === "take") { overwrite.add(f.rel); break }
         await showTemplateDiff(join(brain.path, f.rel), f.src)
       }
@@ -1497,7 +1507,7 @@ async function pickTargets(args, { verb, flags = [] }) {
           initialValues: defaultBrain ? [defaultBrain] : [],
           required: true,
         })
-        if (p.isCancel(pick)) { p.cancel("Cancelled."); process.exit(0) }
+        if (p.isCancel(pick)) exitCancelled()
         picked = pick
       } else {
         picked = [(await resolveBrain(null)).name]
@@ -1797,7 +1807,7 @@ async function removeBrain(names, { yes = false, remoteMode = "ask" } = {}) {
       })),
       required: true,
     })
-    if (p.isCancel(pick)) { p.cancel("Cancelled."); process.exit(0) }
+    if (p.isCancel(pick)) exitCancelled()
     names = pick
   }
 
@@ -1816,10 +1826,8 @@ async function removeBrain(names, { yes = false, remoteMode = "ask" } = {}) {
       message: `Remove ${targets.length} brain${targets.length === 1 ? "" : "s"}? This deletes the ${targets.length === 1 ? "directory" : "directories"} and config ${targets.length === 1 ? "entry" : "entries"}.\n${list}`,
       initialValue: false,
     })
-    if (p.isCancel(ok) || !ok) {
-      p.cancel("Cancelled.")
-      process.exit(0)
-    }
+    if (p.isCancel(ok)) exitCancelled()
+    if (!ok) { p.outro("Nothing removed."); return }
   }
 
   // Decide per-target whether to also delete the remote.
@@ -1848,7 +1856,7 @@ async function removeBrain(names, { yes = false, remoteMode = "ask" } = {}) {
         message: `Also delete ${label} for "${target.name}"?`,
         initialValue: false,
       })
-      if (p.isCancel(ok)) { p.cancel("Cancelled."); process.exit(0) }
+      if (p.isCancel(ok)) exitCancelled()
       if (ok) {
         remoteDecisions.set(target.name, gh
           ? { kind: "github", slug: gh }
@@ -1976,7 +1984,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       defaultValue: "my-brain",
       validate: v => RESERVED_NAMES.has((v || "").trim().toLowerCase()) ? `"${v.trim()}" is a csb command. Pick another name.` : undefined,
     })
-    if (p.isCancel(answer)) { p.cancel("Setup cancelled."); process.exit(0) }
+    if (p.isCancel(answer)) exitCancelled("Setup cancelled.")
     targetName = answer
   } else {
     p.log.step(`Name of the brain?\n${pc.dim(targetName)}`)
@@ -2010,7 +2018,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       ],
       initialValue: "github",
     })
-    if (p.isCancel(provider)) { p.cancel("Setup cancelled."); process.exit(0) }
+    if (p.isCancel(provider)) exitCancelled("Setup cancelled.")
     remoteProvider = provider
 
     if (remoteProvider !== "none") {
@@ -2019,7 +2027,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
         placeholder: targetName,
         defaultValue: targetName,
       })
-      if (p.isCancel(answer)) { p.cancel("Setup cancelled."); process.exit(0) }
+      if (p.isCancel(answer)) exitCancelled("Setup cancelled.")
       repoName = answer
     }
 
@@ -2029,7 +2037,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
         placeholder: "default",
         defaultValue: "default",
       })
-      if (p.isCancel(ns)) { p.cancel("Setup cancelled."); process.exit(0) }
+      if (p.isCancel(ns)) exitCancelled("Setup cancelled.")
       cfNamespace = ns
     }
   }
@@ -2041,12 +2049,12 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       message: "Register qmd collections after install? (wiki + raw-sources)",
       initialValue: true,
     })
-    if (p.isCancel(ok)) { p.cancel("Setup cancelled."); process.exit(0) }
+    if (p.isCancel(ok)) exitCancelled("Setup cancelled.")
     doQmdSetup = ok
   }
 
   const agents = await resolveAgents({ explicit: explicitAgents, isInteractive, prompts: p })
-  if (!agents) { p.cancel("Setup cancelled."); process.exit(0) }
+  if (!agents) exitCancelled("Setup cancelled.")
   if (!isInteractive || explicitAgents) {
     p.log.step(`Install skills for which agents?\n${pc.dim(agents.map(id => AGENTS[id].displayName).join(", "))}`)
   }
@@ -2063,7 +2071,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
     // Directory doesn't exist — good to go
   }
 
-  const spin = p.spinner()
+  const spin = p.spinner({ onCancel: () => process.exit(CANCEL_EXIT_CODE) })
 
   // Scaffold
   spin.start("Scaffolding project")

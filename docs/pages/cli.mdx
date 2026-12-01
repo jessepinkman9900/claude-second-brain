@@ -94,3 +94,5 @@ csb help qmd
 ## Exit status
 
 Every command exits non-zero on failure (an unknown brain name, a missing config, a failed `doctor` check, a remote that could not be created) and writes the error to stderr.
+
+Pressing Ctrl-C (or Esc) at a prompt cancels the whole command, prints `Cancelled.` and exits 130, the shell's usual code for an interrupt. Answering "no" to a confirm is not a cancel: `csb rm` then removes nothing and exits 0.
