@@ -1,27 +1,25 @@
-// `csb mcp …`: a local MCP server over every registered brain. Read-only,
-// except the remember tool, which files a conversation note in the wiki.
+// `csb mcp …`: a local MCP server over every registered brain. The tools,
+// prompts and instructions live in mcp-tools.js; this file serves them.
 //
-//   csb mcp serve [--http] [--port N]   run the server (stdio by default)
-//   csb mcp start|stop|restart|status   manage one shared background HTTP server
-//   csb mcp logs [-n N] [-f]            show the background server's log
-//   csb mcp install|uninstall           register csb with Claude Code / Codex
+//   csb mcp serve [--http] [--port N] [--read-only]   run the server (stdio by default)
+//   csb mcp start|stop|restart|status                 manage one shared background HTTP server
+//   csb mcp logs [-n N] [-f]                          show the background server's log
+//   csb mcp install|uninstall                         register csb with Claude Code, Codex,
+//                                                     Claude Desktop and Cursor
 //
 // Local only, no auth: HTTP binds to 127.0.0.1 and rejects foreign Host and
 // Origin headers (DNS rebinding). The MCP SDK is imported lazily so other csb
 // commands don't pay for it at startup.
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "fs"
-import { readFile } from "fs/promises"
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, realpathSync, rmSync, writeFileSync } from "fs"
 import { createServer, request as httpRequest } from "http"
-import { homedir } from "os"
-import { dirname, isAbsolute, join, relative, resolve as resolvePath, sep } from "path"
+import { homedir, platform } from "os"
+import { dirname, join } from "path"
 import { spawn, spawnSync } from "child_process"
-import { fileURLToPath } from "url"
 import pc from "picocolors"
-import { CSB_CONFIG, CSB_ROOT, parseConfig } from "./config.js"
-
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const CLI = join(__dirname, "create.js")
-const { version } = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"))
+import { CSB_ROOT } from "./config.js"
+import { loadBrains } from "./brains.js"
+import { CLI, commandExists, toDisplayPath, version } from "./env.js"
+import { callTool, getPrompt, listPrompts, listTools, serverInstructions, toolText } from "./mcp-tools.js"
 
 export const MCP_DIR = join(CSB_ROOT, "mcp")
 export const STATE_FILE = join(MCP_DIR, "server.json")
@@ -30,308 +28,39 @@ export const DEFAULT_PORT = 7878
 export const SERVER_NAME = "csb"
 const CANCEL_EXIT_CODE = 130
 const NOT_RUNNING_EXIT_CODE = 3 // systemctl status: "program is not running"
-const MAX_PAGE_BYTES = 1024 * 1024
-const QMD_TIMEOUT_MS = 5 * 60 * 1000
 
-const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
+// ── server ──────────────────────────────────────────────────────────────────
 
-// ── brains ──────────────────────────────────────────────────────────────────
-
-// Read config.toml on every call, so brains created after the server started
-// show up without a restart.
-async function loadBrains() {
-  let content = ""
-  try { content = await readFile(CSB_CONFIG, "utf8") } catch {}
-  return parseConfig(content)
-}
-
-function pickBrains({ defaultBrain, brains }, name, { fallbackToDefault }) {
-  if (!brains.length) throw new Error(`No brains registered in ${CSB_CONFIG}. Run \`csb create <name>\` first.`)
-  if (name) {
-    const b = brains.find(x => x.name === name)
-    if (!b) throw new Error(`No brain named "${name}". Available: ${brains.map(x => x.name).join(", ")}.`)
-    return [b]
-  }
-  if (!fallbackToDefault) return brains
-  const b = brains.find(x => x.name === defaultBrain) || (brains.length === 1 ? brains[0] : null)
-  if (!b) throw new Error(`No default brain set. Pass "brain" (one of: ${brains.map(x => x.name).join(", ")}).`)
-  return [b]
-}
-
-// ── tools ───────────────────────────────────────────────────────────────────
-
-const SEARCH_MODES = ["search", "vsearch", "query"]
-const COLLECTIONS = ["wiki", "raw-sources", "all"]
-
-export const TOOLS = [
-  {
-    name: "list_brains",
-    title: "List brains",
-    description: "List the registered second brains (Obsidian + qmd vaults): name, folder, whether it is the default, and whether its search index exists.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
-    name: "search",
-    title: "Search brains",
-    description:
-      "Search the wiki (and optionally raw sources) of every registered brain, or one brain. " +
-      "Returns matching pages with brain, vault-relative path, title, score and snippet. " +
-      "Pass a result's brain and path to read_page for the full page. " +
-      "mode: 'search' = fast keyword BM25 (default), 'vsearch' = semantic vectors, 'query' = hybrid with LLM reranking (best, slowest).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        query: { type: "string", minLength: 1, description: "What to look for." },
-        brain: { type: "string", description: "Only search this brain. Default: all brains." },
-        collection: { type: "string", enum: COLLECTIONS, default: "wiki", description: "wiki (default), raw-sources, or all." },
-        mode: { type: "string", enum: SEARCH_MODES, default: "search" },
-        limit: { type: "integer", minimum: 1, maximum: 50, default: 10, description: "Max results per brain." },
-      },
-      required: ["query"],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
-    name: "read_page",
-    title: "Read page",
-    description:
-      "Read one markdown page from a brain. path is vault-relative (wiki/kafka.md), with or without .md, " +
-      "or an Obsidian wikilink ([[wiki/kafka]]). Start with wiki/index.md to see what a brain covers.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        path: { type: "string", minLength: 1, description: "e.g. wiki/index.md, wiki/sources/some-article, [[wiki/kafka]]" },
-        brain: { type: "string", description: "Brain to read from. Default: the default brain." },
-      },
-      required: ["path"],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
-    name: "remember",
-    title: "Remember (writes to the wiki)",
-    description:
-      "WRITE TOOL. Save decisions and learnings from this conversation into a brain's wiki. " +
-      "It creates wiki/sources/conversation-YYYY-MM-DD-<slug>.md, adds it to wiki/index.md, appends a `remember` entry to wiki/log.md, " +
-      "and, if the brain is a git repo, commits wiki/ as \"remember: <subject>\" (no push). " +
-      "Before calling: show the user the items you plan to save and get their OK. Capture only what is worth finding again in a month: " +
-      "decisions (with why and what was ruled out), learnings, stable facts, open questions. Write in your own words. " +
-      "Never include secrets (keys, tokens, passwords); inputs that look like one are refused. " +
-      "Use search first and pass the existing pages this touches as related. It doesn't edit those pages: an agent with file access " +
-      "can fold the new knowledge into them afterwards (/brain-remember does both).",
-    inputSchema: {
-      type: "object",
-      properties: {
-        subject: { type: "string", minLength: 1, description: "Short title, e.g. 'Use OIDC for npm publish'. Also the commit subject." },
-        abstract: { type: "string", minLength: 1, description: "One paragraph on what this covers." },
-        decisions: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              decision: { type: "string" },
-              why: { type: "string" },
-              ruledOut: { type: "string", description: "Alternatives considered and rejected." },
-            },
-            required: ["decision"],
-            additionalProperties: false,
-          },
-        },
-        learnings: { type: "array", items: { type: "string" }, description: "Gotchas, root causes, how something works." },
-        facts: { type: "array", items: { type: "string" } },
-        openQuestions: { type: "array", items: { type: "string" } },
-        context: { type: "string", description: "Where this came from: repo or directory, agent." },
-        tags: { type: "array", items: { type: "string" } },
-        related: { type: "array", items: { type: "string" }, description: "Existing wiki pages this touches, e.g. wiki/npm or [[wiki/ci]]." },
-        brain: { type: "string", description: "Brain to save to. Default: the default brain." },
-      },
-      required: ["subject", "abstract"],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  },
-]
-
-const SERVER_INSTRUCTIONS =
-  "Access to the user's second brains: Obsidian vaults whose wiki/ folder is an LLM-maintained knowledge base " +
-  "(wiki/index.md is the master index, wiki/overview.md the synthesis, wiki/sources/ one page per source). " +
-  "Use search to find pages, then read_page to read them. Cite pages as [[wiki/page]] wikilinks. " +
-  "remember is the only tool that writes: use it when the user asks to remember or save something, after confirming what to save."
-
-async function listBrainsTool() {
-  const { defaultBrain, brains } = await loadBrains()
-  return {
-    config: CSB_CONFIG,
-    default: defaultBrain,
-    brains: brains.map(b => ({
-      name: b.name,
-      path: b.path,
-      default: b.name === defaultBrain,
-      indexed: Boolean(b.qmd_index && existsSync(b.qmd_index)),
-    })),
-  }
-}
-
-// Prefer the vault's own qmd (installed by `pnpm install`), else npx.
-function qmdCommand(vault) {
-  const local = join(vault, "node_modules", ".bin", "qmd")
-  return existsSync(local) ? [local] : ["npx", "-y", "@tobilu/qmd"]
-}
-
-function runQmd(brain, args) {
-  const [cmd, ...pre] = qmdCommand(brain.path)
-  return new Promise(resolve => {
-    const child = spawn(cmd, [...pre, ...args], {
-      cwd: brain.path,
-      env: { ...process.env, INDEX_PATH: brain.qmd_index },
-      stdio: ["ignore", "pipe", "pipe"],
-    })
-    let stdout = ""
-    let stderr = ""
-    child.stdout.on("data", d => { stdout += d })
-    child.stderr.on("data", d => { stderr += d })
-    const timer = setTimeout(() => child.kill("SIGTERM"), QMD_TIMEOUT_MS)
-    child.on("error", err => { clearTimeout(timer); resolve({ status: -1, stdout, stderr: err.message }) })
-    child.on("close", status => { clearTimeout(timer); resolve({ status, stdout, stderr }) })
-  })
-}
-
-function parseQmdJson(stdout) {
-  const start = stdout.indexOf("[")
-  if (start === -1) return []
-  return JSON.parse(stdout.slice(start))
-}
-
-async function searchTool({ query, brain, collection = "wiki", mode = "search", limit = 10 }) {
-  if (typeof query !== "string" || !query.trim()) throw new Error("query is required.")
-  if (!SEARCH_MODES.includes(mode)) throw new Error(`mode must be one of: ${SEARCH_MODES.join(", ")}.`)
-  if (!COLLECTIONS.includes(collection)) throw new Error(`collection must be one of: ${COLLECTIONS.join(", ")}.`)
-  const n = Math.min(Math.max(Number.parseInt(limit, 10) || 10, 1), 50)
-  const targets = pickBrains(await loadBrains(), brain, { fallbackToDefault: false })
-  const results = []
-  const errors = []
-  // One brain at a time: vsearch/query load local models, which shouldn't run in parallel.
-  for (const b of targets) {
-    if (!b.qmd_index || !existsSync(b.qmd_index)) {
-      errors.push({ brain: b.name, error: `No search index at ${b.qmd_index || "(unset)"}. Run \`csb reindex ${b.name}\`.` })
-      continue
-    }
-    const args = [mode, query, "--json", "-n", String(n)]
-    if (collection !== "all") args.push("-c", collection)
-    const r = await runQmd(b, args)
-    if (r.status !== 0) {
-      errors.push({ brain: b.name, error: (r.stderr || r.stdout).trim().split("\n").slice(-5).join("\n") || `qmd exited ${r.status}` })
-      continue
-    }
-    let hits
-    try { hits = parseQmdJson(r.stdout) } catch {
-      errors.push({ brain: b.name, error: "Couldn't parse qmd's JSON output." })
-      continue
-    }
-    for (const h of hits) {
-      const path = String(h.file || "").replace(/^qmd:\/\//, "")
-      results.push({
-        brain: b.name,
-        path,
-        wikilink: path.endsWith(".md") ? `[[${path.slice(0, -3)}]]` : undefined,
-        title: h.title,
-        score: h.score,
-        snippet: h.snippet,
-      })
-    }
-  }
-  if (!results.length && errors.length === targets.length) {
-    throw new Error(errors.map(e => `${e.brain}: ${e.error}`).join("\n"))
-  }
-  return { query, mode, collection, results, ...(errors.length ? { errors } : {}) }
-}
-
-// Turn "[[wiki/kafka|Kafka]]", "qmd://wiki/kafka.md", "/wiki/kafka#Intro" into "wiki/kafka.md".
-export function normalizePagePath(input) {
-  let p = String(input || "").trim()
-  const link = p.match(/^\[\[([^\]]+)\]\]$/)
-  if (link) p = link[1]
-  p = p.split("|")[0].split("#")[0].trim()
-  p = p.replace(/^qmd:\/\//, "").replace(/\\/g, "/").replace(/^\/+/, "")
-  if (!p) throw new Error("path is required.")
-  if (!/\.md$/i.test(p)) p += ".md"
-  return p
-}
-
-async function readPageTool({ path, brain }) {
-  const [b] = pickBrains(await loadBrains(), brain, { fallbackToDefault: true })
-  const rel = normalizePagePath(path)
-  if (isAbsolute(rel) || rel.split("/").some(seg => seg === ".." || seg.startsWith("."))) {
-    throw new Error(`Refusing to read "${path}": use a path inside the vault, without dot folders or "..".`)
-  }
-  let root, file
-  try { root = realpathSync(b.path) } catch { throw new Error(`Brain "${b.name}" folder is missing: ${b.path}`) }
-  try { file = realpathSync(resolvePath(root, rel)) } catch {
-    throw new Error(`No page "${rel}" in brain "${b.name}". Use search to find pages, or read wiki/index.md.`)
-  }
-  const inside = relative(root, file)
-  if (!inside || inside.startsWith("..") || isAbsolute(inside) || inside.split(sep).some(s => s.startsWith("."))) {
-    throw new Error(`Refusing to read "${path}": it resolves outside brain "${b.name}".`)
-  }
-  const st = statSync(file)
-  if (!st.isFile()) throw new Error(`"${rel}" is not a file.`)
-  if (st.size > MAX_PAGE_BYTES) throw new Error(`"${rel}" is ${st.size} bytes, over the ${MAX_PAGE_BYTES}-byte limit.`)
-  return { brain: b.name, path: inside.split(sep).join("/"), content: await readFile(file, "utf8") }
-}
-
-// The behavior lives in the vault script (template/scripts/remember/remember.js,
-// `pnpm remember`), so agents, skills and this tool share one implementation.
-// Vaults scaffolded before it existed use the copy bundled with csb.
-async function rememberTool({ brain, ...note }) {
-  const [b] = pickBrains(await loadBrains(), brain, { fallbackToDefault: true })
-  const own = join(b.path, "scripts", "conversation", "save.js")
-  const script = existsSync(own) ? own : join(__dirname, "..", "template", "scripts", "conversation", "save.js")
-  if (note.openQuestions) { note.open_questions = note.openQuestions; delete note.openQuestions }
-  for (const d of note.decisions || []) if (d.ruledOut) { d.ruled_out = d.ruledOut; delete d.ruledOut }
-  const r = await new Promise(resolve => {
-    const child = spawn(process.execPath, [script, "--vault", b.path, "--json"], { cwd: b.path, stdio: ["pipe", "pipe", "pipe"] })
-    let stdout = "", stderr = ""
-    child.stdout.on("data", d => { stdout += d })
-    child.stderr.on("data", d => { stderr += d })
-    child.on("error", err => resolve({ status: -1, stdout, stderr: err.message }))
-    child.on("close", status => resolve({ status, stdout, stderr }))
-    child.stdin.end(JSON.stringify(note))
-  })
-  let out
-  try { out = JSON.parse(r.stdout) } catch { throw new Error((r.stderr || r.stdout).trim() || `exit ${r.status}`) }
-  if (out.error) throw new Error(`${out.error.code}: ${out.error.message}`)
-  return { brain: b.name, page: out.path, committed: Boolean(out.commit), ...out }
-}
-
-export async function callTool(name, args = {}) {
-  if (name === "remember") return rememberTool(args)
-  if (name === "list_brains") return listBrainsTool()
-  if (name === "search") return searchTool(args)
-  if (name === "read_page") return readPageTool(args)
-  throw new Error(`Unknown tool: ${name}`)
-}
-
-async function createMcpServer() {
+async function createMcpServer({ readOnly = false } = {}) {
   const { Server } = await import("@modelcontextprotocol/sdk/server/index.js")
-  const { CallToolRequestSchema, ListToolsRequestSchema } = await import("@modelcontextprotocol/sdk/types.js")
+  const { CallToolRequestSchema, GetPromptRequestSchema, ListPromptsRequestSchema, ListToolsRequestSchema } =
+    await import("@modelcontextprotocol/sdk/types.js")
   const server = new Server(
     { name: "claude-second-brain", title: "claude-second-brain", version },
-    { capabilities: { tools: {} }, instructions: SERVER_INSTRUCTIONS },
+    { capabilities: { tools: {}, prompts: {} }, instructions: serverInstructions({ readOnly }) },
   )
-  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }))
-  server.setRequestHandler(CallToolRequestSchema, async req => {
+  server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: listTools({ readOnly }) }))
+  server.setRequestHandler(CallToolRequestSchema, async (req, extra) => {
+    const name = req.params.name
+    const token = req.params._meta?.progressToken
+    const progress = token === undefined ? undefined : (step, message) => {
+      extra.sendNotification({ method: "notifications/progress", params: { progressToken: token, progress: step, message } }).catch(() => {})
+    }
+    const out = await callTool(name, req.params.arguments || {}, { readOnly, progress })
+    if (!out.ok) {
+      // No structuredContent on errors: clients check it against the tool's
+      // outputSchema even then. The text is the error as JSON.
+      return { content: [{ type: "text", text: JSON.stringify({ error: out.error }, null, 2) }], isError: true }
+    }
+    return { content: [{ type: "text", text: toolText(name, out.result) }], structuredContent: out.result }
+  })
+  server.setRequestHandler(ListPromptsRequestSchema, async () => ({ prompts: listPrompts() }))
+  server.setRequestHandler(GetPromptRequestSchema, async req => {
     try {
-      const out = await callTool(req.params.name, req.params.arguments || {})
-      // read_page returns the page itself, so agents get markdown, not escaped JSON.
-      const text = req.params.name === "read_page"
-        ? `<!-- brain: ${out.brain} | path: ${out.path} -->\n${out.content}`
-        : JSON.stringify(out, null, 2)
-      return { content: [{ type: "text", text }], structuredContent: out }
+      return getPrompt(req.params.name, req.params.arguments || {})
     } catch (err) {
-      return { content: [{ type: "text", text: err.message }], isError: true }
+      const { McpError, ErrorCode } = await import("@modelcontextprotocol/sdk/types.js")
+      throw new McpError(ErrorCode.InvalidParams, err.message)
     }
   })
   return server
@@ -367,15 +96,15 @@ function parseFlags(args, { allowed, values = [] }) {
   return flags
 }
 
-async function serveStdio() {
+async function serveStdio({ readOnly = false } = {}) {
   const { StdioServerTransport } = await import("@modelcontextprotocol/sdk/server/stdio.js")
-  const server = await createMcpServer()
+  const server = await createMcpServer({ readOnly })
   const transport = new StdioServerTransport()
   process.on("SIGINT", () => process.exit(CANCEL_EXIT_CODE))
   process.on("SIGTERM", () => process.exit(0))
   process.stdin.on("end", () => process.exit(0))
   await server.connect(transport)
-  process.stderr.write(`csb mcp: serving over stdio (v${version})\n`)
+  process.stderr.write(`csb mcp: serving over stdio (v${version}${readOnly ? ", read-only" : ""})\n`)
 }
 
 function sendJson(res, status, body) {
@@ -398,7 +127,7 @@ function localRequest(req, port) {
   }
 }
 
-async function serveHttp({ port, background }) {
+async function serveHttp({ port, background, readOnly = false }) {
   const { StreamableHTTPServerTransport } = await import("@modelcontextprotocol/sdk/server/streamableHttp.js")
   const startedAt = new Date().toISOString()
   let boundPort = port
@@ -409,7 +138,7 @@ async function serveHttp({ port, background }) {
       if (pathname === "/health") {
         const { defaultBrain, brains } = await loadBrains()
         return sendJson(res, 200, {
-          name: "claude-second-brain", version, pid: process.pid, port: boundPort, startedAt,
+          name: "claude-second-brain", version, pid: process.pid, port: boundPort, started_at: startedAt, read_only: readOnly,
           url: `http://127.0.0.1:${boundPort}/mcp`, default: defaultBrain, brains: brains.map(b => b.name),
         })
       }
@@ -418,7 +147,7 @@ async function serveHttp({ port, background }) {
         // Stateless server: no SSE stream to resume and no session to delete.
         return sendJson(res, 405, { jsonrpc: "2.0", error: { code: -32000, message: "Method not allowed." }, id: null })
       }
-      const server = await createMcpServer()
+      const server = await createMcpServer({ readOnly })
       const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true })
       res.on("close", () => { transport.close(); server.close() })
       await server.connect(transport)
@@ -455,9 +184,9 @@ async function serveHttp({ port, background }) {
   const url = `http://127.0.0.1:${boundPort}/mcp`
   if (background) {
     mkdirSync(MCP_DIR, { recursive: true })
-    writeFileSync(STATE_FILE, JSON.stringify({ pid: process.pid, port: boundPort, url, startedAt, version, log: LOG_FILE }, null, 2) + "\n")
+    writeFileSync(STATE_FILE, JSON.stringify({ pid: process.pid, port: boundPort, url, started_at: startedAt, version, read_only: readOnly, log: LOG_FILE }, null, 2) + "\n")
   }
-  process.stderr.write(`${new Date().toISOString()} csb mcp v${version}: listening on ${url} (pid ${process.pid})\n`)
+  process.stderr.write(`${new Date().toISOString()} csb mcp v${version}: listening on ${url} (pid ${process.pid}${readOnly ? ", read-only" : ""})\n`)
 }
 
 // ── background lifecycle (start / stop / status) ───────────────────────────
@@ -494,8 +223,8 @@ function looksLikeCsbServer(pid) {
 // running | unresponsive (alive, not answering) | stale (pid file, no process) | stopped
 export async function getMcpStatus() {
   const state = readState()
-  if (!state) return { state: "stopped", stateFile: STATE_FILE, log: LOG_FILE }
-  const base = { ...state, stateFile: STATE_FILE, log: LOG_FILE }
+  if (!state) return { state: "stopped", state_file: STATE_FILE, log: LOG_FILE }
+  const base = { ...state, state_file: STATE_FILE, log: LOG_FILE }
   if (!pidAlive(state.pid)) return { ...base, state: "stale" }
   const health = await getHealth(state.port)
   if (health && health.pid === state.pid) return { ...base, ...health, state: "running" }
@@ -519,7 +248,8 @@ function tailLog(lines = 10) {
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 async function mcpStart(args) {
-  const flags = parseFlags(args, { allowed: [], values: ["--port"] })
+  const flags = parseFlags(args, { allowed: ["--read-only"], values: ["--port"] })
+  const readOnly = Boolean(flags["--read-only"])
   const port = flags["--port"] !== undefined ? parsePort(flags["--port"]) : defaultPort()
   const current = await getMcpStatus()
   if (current.state === "running") {
@@ -534,7 +264,7 @@ async function mcpStart(args) {
 
   mkdirSync(MCP_DIR, { recursive: true })
   const log = openSync(LOG_FILE, "a")
-  const child = spawn(process.execPath, [CLI, "mcp", "serve", "--http", "--port", String(port), "--background"], {
+  const child = spawn(process.execPath, [CLI, "mcp", "serve", "--http", "--port", String(port), "--background", ...(readOnly ? ["--read-only"] : [])], {
     detached: true,
     stdio: ["ignore", log, log],
     env: process.env,
@@ -550,7 +280,7 @@ async function mcpStart(args) {
     if (state?.pid !== child.pid) continue
     const health = await getHealth(state.port)
     if (health?.pid === child.pid) {
-      console.log(`${pc.green("●")} csb mcp started at ${pc.cyan(state.url)} ${pc.dim(`(pid ${child.pid})`)}`)
+      console.log(`${pc.green("●")} csb mcp started at ${pc.cyan(state.url)} ${pc.dim(`(pid ${child.pid}${readOnly ? ", read-only" : ""})`)}`)
       console.log(pc.dim(`  log: ${toDisplayPath(LOG_FILE)}`))
       return
     }
@@ -583,7 +313,7 @@ async function mcpStatus(args) {
   const st = await getMcpStatus()
   const code = st.state === "running" ? 0 : st.state === "unresponsive" ? 1 : NOT_RUNNING_EXIT_CODE
   if (flags["--json"]) {
-    console.log(JSON.stringify({ ...st, cliVersion: version }, null, 2))
+    console.log(JSON.stringify({ ...st, cli_version: version }, null, 2))
     process.exitCode = code
     return
   }
@@ -596,7 +326,8 @@ async function mcpStatus(args) {
     lines.push(
       row("url", pc.cyan(st.url)),
       row("pid", st.pid),
-      row("uptime", `${formatUptime(Date.now() - Date.parse(st.startedAt))} ${pc.dim(`(since ${st.startedAt})`)}`),
+      row("uptime", `${formatUptime(Date.now() - Date.parse(st.started_at))} ${pc.dim(`(since ${st.started_at})`)}`),
+      row("mode", st.read_only ? "read-only (write tools off)" : "read + write"),
       row("version", st.version === version ? `v${st.version}` : `${pc.yellow(`v${st.version}`)} ${pc.dim(`(csb is v${version}: run \`csb mcp restart\`)`)}`),
       row("brains", brains || pc.dim("(none registered)")),
     )
@@ -628,32 +359,64 @@ async function mcpLogs(args) {
 
 // ── install / uninstall ─────────────────────────────────────────────────────
 
-function commandExists(cmd) {
-  return spawnSync("which", [cmd], { stdio: "pipe" }).status === 0
-}
-
 function codexConfigPath() {
   return join(process.env.CODEX_HOME || join(homedir(), ".codex"), "config.toml")
 }
 
-// How agents should launch the stdio server: the global `csb` when there is
-// one, else npx (slower first start, but always the published package).
-function stdioCommand() {
-  const r = spawnSync("which", ["-a", "csb"], { stdio: "pipe", encoding: "utf8" })
-  const global = (r.stdout || "").split("\n").some(p => p.trim() && !p.includes("_npx") && !p.includes("node_modules/.bin"))
-  return global ? ["csb", "mcp", "serve"] : ["npx", "-y", "claude-second-brain", "mcp", "serve"]
+export function claudeDesktopConfigPath() {
+  const os = platform()
+  if (os === "darwin") return join(homedir(), "Library", "Application Support", "Claude", "claude_desktop_config.json")
+  if (os === "win32") return join(process.env.APPDATA || join(homedir(), "AppData", "Roaming"), "Claude", "claude_desktop_config.json")
+  return join(process.env.XDG_CONFIG_HOME || join(homedir(), ".config"), "Claude", "claude_desktop_config.json")
 }
 
-const INSTALL_AGENTS = ["claude", "codex"]
+export function cursorConfigPath() {
+  return join(homedir(), ".cursor", "mcp.json")
+}
+
+function globalCsbPath() {
+  const r = spawnSync("which", ["-a", "csb"], { stdio: "pipe", encoding: "utf8" })
+  return (r.stdout || "").split("\n").map(p => p.trim()).find(p => p && !p.includes("_npx") && !p.includes("node_modules/.bin")) || null
+}
+
+// How a terminal agent launches the stdio server: the global `csb` when there
+// is one, else npx (slower first start, but always the published package).
+function stdioCommand(readOnly) {
+  const tail = ["mcp", "serve", ...(readOnly ? ["--read-only"] : [])]
+  return globalCsbPath() ? ["csb", ...tail] : ["npx", "-y", "claude-second-brain", ...tail]
+}
+
+// Desktop apps don't get your shell's PATH, so they get absolute paths: this
+// node, and the CLI script (the global install's, else the one running now).
+function appCommand(readOnly) {
+  let cli = CLI
+  const global = globalCsbPath()
+  if (global) { try { cli = realpathSync(global) } catch {} }
+  return [process.execPath, cli, "mcp", "serve", ...(readOnly ? ["--read-only"] : [])]
+}
+
+export const INSTALL_AGENTS = ["claude", "codex", "claude-desktop", "cursor"]
+const AGENT_ALIASES = { "claude-code": "claude", desktop: "claude-desktop" }
+const AGENT_LABELS = { claude: "Claude Code", codex: "Codex", "claude-desktop": "Claude Desktop", cursor: "Cursor" }
+
+function detected(id) {
+  if (id === "claude") return commandExists("claude")
+  if (id === "codex") return commandExists("codex") || existsSync(dirname(codexConfigPath()))
+  if (id === "claude-desktop") return existsSync(dirname(claudeDesktopConfigPath()))
+  if (id === "cursor") return existsSync(dirname(cursorConfigPath()))
+  return false
+}
 
 function pickInstallAgents(flagValue) {
   if (flagValue) {
-    const ids = flagValue === "all" ? INSTALL_AGENTS : flagValue.split(",").map(s => s.trim()).filter(Boolean)
+    const ids = flagValue === "all"
+      ? INSTALL_AGENTS
+      : flagValue.split(",").map(s => s.trim()).filter(Boolean).map(id => AGENT_ALIASES[id] || id)
     const bad = ids.filter(id => !INSTALL_AGENTS.includes(id))
     if (bad.length) throw new Error(`csb mcp install supports: ${INSTALL_AGENTS.join(", ")} (got ${bad.join(", ")}).`)
-    return ids
+    return [...new Set(ids)]
   }
-  return INSTALL_AGENTS.filter(id => id === "claude" ? commandExists("claude") : commandExists("codex") || existsSync(dirname(codexConfigPath())))
+  return INSTALL_AGENTS.filter(detected)
 }
 
 // Drop `[mcp_servers.csb]` and its subtables (e.g. `[mcp_servers.csb.env]`).
@@ -687,48 +450,87 @@ function writeCodexConfig(block) {
   return file
 }
 
+// Set (or with entry null, remove) mcpServers.csb in a JSON config, keeping
+// everything else. Refuses to touch a file it can't parse.
+export function writeJsonServer(file, entry) {
+  let config = {}
+  if (existsSync(file)) {
+    const raw = readFileSync(file, "utf8")
+    if (raw.trim()) {
+      try { config = JSON.parse(raw) } catch { throw new Error(`${toDisplayPath(file)} isn't valid JSON; fix it, then retry`) }
+    }
+  }
+  if (!config || typeof config !== "object" || Array.isArray(config)) throw new Error(`${toDisplayPath(file)} isn't a JSON object`)
+  const servers = config.mcpServers && typeof config.mcpServers === "object" ? config.mcpServers : {}
+  const had = SERVER_NAME in servers
+  if (entry) servers[SERVER_NAME] = entry
+  else delete servers[SERVER_NAME]
+  config.mcpServers = servers
+  if (!entry && !had) return { file, changed: false }
+  mkdirSync(dirname(file), { recursive: true })
+  writeFileSync(file, JSON.stringify(config, null, 2) + "\n")
+  return { file, changed: true }
+}
+
 /**
- * Register csb with agents. Returns [{agent, ok, detail}]. `agentFlag` is the
- * --agent value (ids, comma-separated, or "all"); default: the agents found.
+ * Register csb with agents. Returns {results: [{agent, ok, detail}], command, url}.
+ * `agentFlag` is the --agent value (ids, comma-separated, or "all"); default:
+ * the agents found on this machine.
  */
-export function registerMcp({ agentFlag, http = false, port = defaultPort() } = {}) {
+export function registerMcp({ agentFlag, http = false, port = defaultPort(), readOnly = false } = {}) {
   const url = `http://127.0.0.1:${port}/mcp`
-  const command = stdioCommand()
+  const command = stdioCommand(readOnly)
   const how = http ? `HTTP at ${url}` : `stdio: ${command.join(" ")}`
   const results = []
   for (const id of pickInstallAgents(agentFlag)) {
-    if (id === "claude") {
-      if (!commandExists("claude")) { results.push({ agent: "Claude Code", ok: false, detail: "`claude` isn't on PATH" }); continue }
-      spawnSync("claude", ["mcp", "remove", "--scope", "user", SERVER_NAME], { stdio: "ignore" })
-      const add = http
-        ? ["mcp", "add", "--scope", "user", "--transport", "http", SERVER_NAME, url]
-        : ["mcp", "add", "--scope", "user", SERVER_NAME, "--", ...command]
-      const r = spawnSync("claude", add, { encoding: "utf8" })
-      results.push(r.status === 0
-        ? { agent: "Claude Code", ok: true, detail: `user scope, ${how}` }
-        : { agent: "Claude Code", ok: false, detail: (r.stderr || r.stdout || "").trim() || `claude exited ${r.status}` })
-    } else if (id === "codex") {
-      const file = writeCodexConfig(codexBlock({ http, url, command }))
-      results.push({ agent: "Codex", ok: true, detail: `${toDisplayPath(file)}, ${how}` })
+    const agent = AGENT_LABELS[id]
+    try {
+      if (id === "claude") {
+        if (!commandExists("claude")) { results.push({ agent, ok: false, detail: "`claude` isn't on PATH" }); continue }
+        spawnSync("claude", ["mcp", "remove", "--scope", "user", SERVER_NAME], { stdio: "ignore" })
+        const add = http
+          ? ["mcp", "add", "--scope", "user", "--transport", "http", SERVER_NAME, url]
+          : ["mcp", "add", "--scope", "user", SERVER_NAME, "--", ...command]
+        const r = spawnSync("claude", add, { encoding: "utf8" })
+        results.push(r.status === 0
+          ? { agent, ok: true, detail: `user scope, ${how}` }
+          : { agent, ok: false, detail: (r.stderr || r.stdout || "").trim() || `claude exited ${r.status}` })
+      } else if (id === "codex") {
+        const file = writeCodexConfig(codexBlock({ http, url, command }))
+        results.push({ agent, ok: true, detail: `${toDisplayPath(file)}, ${how}` })
+      } else if (id === "claude-desktop") {
+        // Claude Desktop's config only launches local commands (stdio).
+        const cmd = appCommand(readOnly)
+        const { file } = writeJsonServer(claudeDesktopConfigPath(), { command: cmd[0], args: cmd.slice(1) })
+        results.push({ agent, ok: true, detail: `${toDisplayPath(file)}, stdio${http ? " (Desktop has no HTTP option)" : ""}; restart Claude Desktop` })
+      } else if (id === "cursor") {
+        const cmd = appCommand(readOnly)
+        const { file } = writeJsonServer(cursorConfigPath(), http ? { url } : { command: cmd[0], args: cmd.slice(1) })
+        results.push({ agent, ok: true, detail: `${toDisplayPath(file)}, ${http ? `HTTP at ${url}` : "stdio"}` })
+      }
+    } catch (err) {
+      results.push({ agent, ok: false, detail: err.message })
     }
   }
   return { results, command, url }
 }
 
 async function mcpInstall(args) {
-  const flags = parseFlags(args, { allowed: ["--http"], values: ["--agent", "-a", "--port"] })
+  const flags = parseFlags(args, { allowed: ["--http", "--read-only"], values: ["--agent", "-a", "--port"] })
   const http = Boolean(flags["--http"])
+  const readOnly = Boolean(flags["--read-only"])
   const port = flags["--port"] !== undefined ? parsePort(flags["--port"]) : defaultPort()
-  const { results, command, url } = registerMcp({ agentFlag: flags["--agent"] ?? flags["-a"], http, port })
+  const { results, command, url } = registerMcp({ agentFlag: flags["--agent"] ?? flags["-a"], http, port, readOnly })
   for (const r of results) console.log(r.ok ? `${pc.green("✓")} ${r.agent} ${pc.dim(`(${r.detail})`)}` : `${pc.red("✗")} ${r.agent}: ${r.detail}`)
-  if (!results.length) console.log(pc.yellow("No supported agent found (looked for `claude` and ~/.codex). Use --agent claude,codex, or add it by hand:"))
+  if (!results.length) console.log(pc.yellow(`No supported agent found (looked for \`claude\`, ~/.codex, Claude Desktop and ~/.cursor). Use --agent ${INSTALL_AGENTS.join(",")}, or add it by hand:`))
   else console.log("")
   console.log(pc.dim("Other agents: add an MCP server named csb that runs"))
   console.log(`  ${pc.cyan(command.join(" "))}`)
   console.log(pc.dim(`or, with \`csb mcp start\` running, connects to ${pc.cyan(url)}`))
   if (http) {
+    if (readOnly) console.log(pc.dim("\nOver HTTP the server decides: start it with `csb mcp start --read-only` for a read-only server."))
     const st = await getMcpStatus()
-    if (st.state !== "running") console.log(pc.yellow(`\nThe HTTP server isn't running yet. Start it with \`csb mcp start${port !== DEFAULT_PORT ? ` --port ${port}` : ""}\`.`))
+    if (st.state !== "running") console.log(pc.yellow(`\nThe HTTP server isn't running yet. Start it with \`csb mcp start${port !== DEFAULT_PORT ? ` --port ${port}` : ""}${readOnly ? " --read-only" : ""}\`.`))
   }
   if (results.some(r => !r.ok)) process.exitCode = 1
 }
@@ -737,15 +539,21 @@ async function mcpUninstall(args) {
   const flags = parseFlags(args, { allowed: [], values: ["--agent", "-a"] })
   const agents = pickInstallAgents(flags["--agent"] ?? flags["-a"])
   for (const id of agents) {
+    const agent = AGENT_LABELS[id]
     if (id === "claude") {
-      if (!commandExists("claude")) { console.log(`${pc.dim("-")} Claude Code: \`claude\` isn't on PATH`); continue }
+      if (!commandExists("claude")) { console.log(`${pc.dim("-")} ${agent}: \`claude\` isn't on PATH`); continue }
       const r = spawnSync("claude", ["mcp", "remove", "--scope", "user", SERVER_NAME], { stdio: "ignore" })
-      console.log(r.status === 0 ? `${pc.green("✓")} removed from Claude Code` : `${pc.dim("-")} Claude Code had no user-scope "${SERVER_NAME}" server`)
+      console.log(r.status === 0 ? `${pc.green("✓")} removed from ${agent}` : `${pc.dim("-")} ${agent} had no user-scope "${SERVER_NAME}" server`)
     } else if (id === "codex") {
       const file = codexConfigPath()
-      if (!existsSync(file)) { console.log(`${pc.dim("-")} Codex: no ${toDisplayPath(file)}`); continue }
+      if (!existsSync(file)) { console.log(`${pc.dim("-")} ${agent}: no ${toDisplayPath(file)}`); continue }
       writeCodexConfig(null)
-      console.log(`${pc.green("✓")} removed from Codex ${pc.dim(`(${toDisplayPath(file)})`)}`)
+      console.log(`${pc.green("✓")} removed from ${agent} ${pc.dim(`(${toDisplayPath(file)})`)}`)
+    } else {
+      const file = id === "cursor" ? cursorConfigPath() : claudeDesktopConfigPath()
+      if (!existsSync(file)) { console.log(`${pc.dim("-")} ${agent}: no ${toDisplayPath(file)}`); continue }
+      const { changed } = writeJsonServer(file, null)
+      console.log(changed ? `${pc.green("✓")} removed from ${agent} ${pc.dim(`(${toDisplayPath(file)})`)}` : `${pc.dim("-")} ${agent} had no "${SERVER_NAME}" server`)
     }
   }
 }
@@ -757,22 +565,25 @@ export const MCP_SUBCOMMANDS = ["serve", "start", "stop", "restart", "status", "
 export async function cmdMcp([sub, ...args], { printHelp }) {
   if (!sub) return printHelp("mcp")
   if (sub === "serve") {
-    const flags = parseFlags(args, { allowed: ["--http", "--background"], values: ["--port"] })
+    const flags = parseFlags(args, { allowed: ["--http", "--background", "--read-only"], values: ["--port"] })
+    const readOnly = Boolean(flags["--read-only"])
     if (!flags["--http"]) {
       if (flags["--port"] !== undefined) throw new Error("--port only applies with --http.")
-      return serveStdio()
+      return serveStdio({ readOnly })
     }
     const port = flags["--port"] !== undefined ? parsePort(flags["--port"]) : defaultPort()
-    return serveHttp({ port, background: Boolean(flags["--background"]) })
+    return serveHttp({ port, background: Boolean(flags["--background"]), readOnly })
   }
   if (sub === "start") return mcpStart(args)
   if (sub === "stop") { parseFlags(args, { allowed: [] }); return mcpStop() }
   if (sub === "restart") {
-    const flags = parseFlags(args, { allowed: [], values: ["--port"] })
+    const flags = parseFlags(args, { allowed: ["--read-only", "--read-write"], values: ["--port"] })
     const prev = readState()
     await mcpStop()
     const port = flags["--port"] ?? (prev?.port ? String(prev.port) : undefined)
-    return mcpStart(port !== undefined ? ["--port", port] : [])
+    // Keep the previous mode unless told otherwise.
+    const readOnly = flags["--read-only"] ? true : flags["--read-write"] ? false : Boolean(prev?.read_only)
+    return mcpStart([...(port !== undefined ? ["--port", port] : []), ...(readOnly ? ["--read-only"] : [])])
   }
   if (sub === "status") return mcpStatus(args)
   if (sub === "logs") return mcpLogs(args)
