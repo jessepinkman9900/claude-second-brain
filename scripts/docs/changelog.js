@@ -32,7 +32,9 @@ export function toVocsReleases(releases, { site } = {}) {
       return {
         version: `${ID_PREFIX}${version}`,
         title: `${ID_PREFIX}${version}`,
-        date: r.published_at,
+        // created_at is the release commit's date, so a release published
+        // later for an old tag (v0.4.2) still shows when it shipped.
+        date: r.created_at ?? r.published_at,
         body: rebaseDocsLinks(r.body ?? '', site),
         url: r.html_url,
       }

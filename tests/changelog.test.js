@@ -9,7 +9,8 @@ describe('toVocsReleases', () => {
   const releases = [
     {
       tag_name: 'v1.4.0',
-      published_at: '2026-11-30T09:00:00Z',
+      created_at: '2026-11-30T09:00:00Z',
+      published_at: '2026-12-01T09:00:00Z',
       html_url: 'https://github.com/x/y/releases/tag/v1.4.0',
       body: `See [lint](${DOCS_URL}/cli/lint).`,
     },
