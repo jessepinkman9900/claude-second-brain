@@ -2,7 +2,7 @@
   "version": 1,
   "files": {
     "/404.md": "dd145a0f85b20b75787528e0685ab81b7cc1a317baa73199f62dfc871089a38d",
-    "/changelog.md": "a29a889830fc5a4038143087d9c8c7149c86fb0269b77777e37a102cea53cf96",
+    "/changelog.md": "109e2f189c5989be45f3cafaac34a9a389a6a974a062e61a747754f235502f06",
     "/cli.md": "ba7362e81cf6cbf35d0b374762817cadc7cbb958eba8e7a0e40743bbad6b1d3b",
     "/cli/create.md": "f49e6ec7e5c73d9f8f7d445e28ba73588fafe6f71817dfc81487659b8ab479ad",
     "/cli/doctor.md": "140bdeb48537864f70aea3d24422fe0dd734898ceb5860fe365bf6566463d440",
@@ -24,7 +24,7 @@
     "/integrations/icloud.md": "ed406d7897b6e91e82961ad03a945b6143ea924ecc747a5fbc0f0bd145eed21d",
     "/integrations/obsidian-git.md": "197882f2fb9bca163eb5fa9b7db5cd9126313050f569f68bb81671fdf6371603",
     "/integrations/obsidian.md": "c00026d06f0027b18a41fb367edcbbe29c909f946e075c03186afa297d6703ff",
-    "/llms-full.txt": "e4d61773cafa27e274146595999dcfe7a09b8fc27ce12eaf27af67e57949595f",
+    "/llms-full.txt": "348ec5fc50df097a6ae16138e185ec12be8850315e90f8c66d099796e02a8797",
     "/llms.txt": "bfa7f7bd006266dac67b508fbb696c0f1a8e1dbe1b025cf43d7042406d18440e",
     "/remotes/cloudflare-artifacts.md": "a5dc4e316ff5475e47b847a0bec97b1a0a74134dea329941e492275ea5ad4816",
     "/remotes/github.md": "da222910290d59cce1a510258f25d36338167b047d1ada934b85e0688021b612",

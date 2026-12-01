@@ -31,7 +31,7 @@ Save what you work out in a conversation, not only what you read. Plus idempoten
 
 * pnpm's native build allowlist moved to `pnpm-workspace.yaml`, so pnpm 11 and later build `better-sqlite3` and `node-llama-cpp` without warnings.
 
-## csb@1.3.0 (2026-11-27)
+## csb@1.3.0 (2026-11-28)
 
 A rebuilt docs site that agents and search engines can read, and a template fix so the search index is never committed.
 
@@ -127,7 +127,7 @@ Works with any agent, not just Claude Code, plus a faster, unattended setup and 
 * README, docs and package description say "any agent" and "git" (GitHub, Cloudflare Artifacts, or any remote) instead of Claude Code and GitHub only.
 * "Claude reads it" and similar wording is now agent-neutral, and "Access from anywhere" covers any local or cloud agent and any git host.
 
-## csb@1.1.0 (2026-04-19)
+## csb@1.1.0 (2026-04-20)
 
 CLI UX pass. Every addition is non-breaking — the `--` in `csb qmd -- …` and the `path --qmd` / `--config` / `--root` flag form continue to work, with a stderr deprecation notice on the flag form.
 
@@ -257,7 +257,7 @@ First major release. Brains now live at `~/.claude-second-brain/<name>/` (not th
 
 * Squashed release PR ([#7](https://github.com/jessepinkman9900/claude-second-brain/pull/7)) bundling CLI refinements and template adjustments that followed the `feat/npx` series.
 
-## csb@0.2.3 (2026-04-11)
+## csb@0.2.3 (2026-04-12)
 
 ### Features
 
@@ -267,21 +267,21 @@ First major release. Brains now live at `~/.claude-second-brain/<name>/` (not th
 
 * Added the MIT License file.
 
-## csb@0.2.2 (2026-04-11)
+## csb@0.2.2 (2026-04-12)
 
 ### Docs
 
 * Added a GitHub URL to the package metadata.
 * Added the project image to the package so the npm card renders correctly.
 
-## csb@0.2.1 (2026-04-11)
+## csb@0.2.1 (2026-04-12)
 
 ### Chore
 
 * Merged the release and publish steps into a single `release-publish.yml` workflow.
 * Hardened the CI pipeline.
 
-## csb@0.2.0 (2026-04-11)
+## csb@0.2.0 (2026-04-12)
 
 * First public release to npm.
 * Introduced the template scaffold and the `npx claude-second-brain` flow.
