@@ -22,7 +22,10 @@ export const MAX_BYTES = 1024 * 1024
 // First 12 hex characters of the SHA-256, the hash the wiki log uses.
 export const sha12 = data => createHash("sha256").update(data).digest("hex").slice(0, 12)
 
-export const today = () => new Date().toISOString().slice(0, 10)
+// The user's local date, not UTC: log entries, `updated` and conversation slugs
+// must match the date the agent sees, or links it writes in the same call break.
+export const today = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 
 export function isValidDate(s) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false

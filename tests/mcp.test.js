@@ -9,6 +9,9 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js"
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js"
 
+// The log dates entries with the local date (see today() in template/scripts/lib/core.js).
+const localToday = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+
 const cli = resolve("bin/create.js")
 
 // A HOME with two brains. Each vault gets a fake qmd in node_modules/.bin that
@@ -151,7 +154,7 @@ test("write tools: logged, path-scoped commits, base_hash conflicts, queueing, s
     assert.equal(r.structuredContent.path, "wiki/sources/conversation-2026-12-01-use-oidc-for-npm-publish.md")
     assert.match(r.structuredContent.commit, /^[0-9a-f]{7,}$/)
     assert.match(readFileSync(join(vault, r.structuredContent.path), "utf8"), /\*\*Ruled out:\*\* an NPM_TOKEN secret/)
-    assert.match(readFileSync(join(vault, "wiki", "log.md"), "utf8"), /## \[2026-12-01\] remember \| Use OIDC for npm publish\n/)
+    assert.match(readFileSync(join(vault, "wiki", "log.md"), "utf8"), new RegExp(`## \\[${localToday()}\\] remember \\| Use OIDC for npm publish\\n`))
     assert.equal(git("log", "-1", "--format=%s").stdout.trim(), "remember: Use OIDC for npm publish")
     assert.match(git("status", "--porcelain").stdout, /\?\? unrelated\.md/)
 
