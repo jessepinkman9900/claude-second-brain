@@ -11,7 +11,6 @@ on:
       - 'scripts/docs/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - '.github/actions/vocs-preview/**'
       - '.github/workflows/docs-preview.yml'
 
 permissions:
@@ -29,8 +28,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # https://github.com/marketplace/actions/vocs-pr-preview, pinned to v2.0.1.
       # Builds, verifies and publishes to
       # https://<owner>.github.io/<repo>/pr-preview/pr-N/ (removed on close).
-      - uses: ./.github/actions/vocs-preview
+      - uses: saikotaa/vocs-preview@71fbd02752e27606e051296249ee5c9e8775e524 # v2.0.1
         with:
           verify-command: pnpm run docs:verify
