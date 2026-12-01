@@ -56,9 +56,13 @@ test("csb upgrade takes a 1.4.0 brain and machine to the second-brain skill", ()
     mkdirSync(join(home, ".agents/skills/lint"), { recursive: true })
     writeFileSync(join(home, ".agents/skills/lint/SKILL.md"), "someone else's lint skill\n")
 
-    const r = spawnSync(process.execPath, [cli, "upgrade", "--yes"], {
-      env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-    })
+    // A stub `claude` records the MCP registration; ~/.codex marks Codex as present.
+    const bin = join(home, "bin")
+    mkdirSync(bin)
+    writeFileSync(join(bin, "claude"), `#!/bin/sh\necho "$*" >> "${join(home, "claude.log")}"\n`, { mode: 0o755 })
+    mkdirSync(join(home, ".codex"))
+    const env = { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH.split(":").filter(d => !existsSync(join(d, "claude"))).join(":")}`, CLAUDE_CONFIG_DIR: "", CODEX_HOME: join(home, ".codex"), XDG_CONFIG_HOME: "" }
+    const r = spawnSync(process.execPath, [cli, "upgrade", "--yes"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     assert.equal(r.status, 0, r.stdout + r.stderr)
 
     // Vault: retired skills gone except the edited one, second-brain in place.
@@ -80,10 +84,14 @@ test("csb upgrade takes a 1.4.0 brain and machine to the second-brain skill", ()
     assert.ok(lstatSync(join(home, ".claude/skills/second-brain")).isSymbolicLink())
 
     // A second run has nothing left to do.
-    const again = spawnSync(process.execPath, [cli, "upgrade", "--yes"], {
-      env: { ...process.env, HOME: home, CLAUDE_CONFIG_DIR: "", CODEX_HOME: "" }, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
-    })
+    // 1.x had no MCP server and the skill needs it: csb is registered with the agents found.
+    assert.match(readFileSync(join(home, "claude.log"), "utf8"), /mcp add --scope user csb -- /)
+    assert.match(readFileSync(join(home, ".codex/config.toml"), "utf8"), /\[mcp_servers\.csb\]/)
+
+    const again = spawnSync(process.execPath, [cli, "upgrade", "--yes"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     assert.equal(again.status, 0)
+    // Registered once: a later upgrade leaves it (and any --read-only/--http choice) alone.
+    assert.equal(readFileSync(join(home, "claude.log"), "utf8").match(/mcp add/g).length, 1)
     assert.doesNotMatch(again.stdout + again.stderr, /Removed \d+ retired/)
   } finally {
     rmSync(home, { recursive: true, force: true })

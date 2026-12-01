@@ -942,6 +942,7 @@ async function cmdUpgrade(args) {
 
   p.intro(`${pc.bgCyan(pc.black(" csb upgrade "))} v${version}${dryRun ? pc.dim("  (dry run)") : ""}`)
   let failed = 0
+  let fromV1 = false
 
   for (const brain of brains) {
     try {
@@ -955,6 +956,7 @@ async function cmdUpgrade(args) {
       vault: brain.path, template: TEMPLATE, version, localSkills: LOCAL_SKILLS, skillDirs: PROJECT_SKILL_DIRS,
     })
     const from = plan.fromVersion ? `v${plan.fromVersion}` : "unknown version"
+    if (!plan.fromVersion || /^[01]\./.test(plan.fromVersion)) fromV1 = true
     if (plan.newerVault && !force) {
       failed++
       p.log.warn(`${pc.cyan(brain.name)} was upgraded by csb v${plan.fromVersion}, newer than this v${version}. Update csb (${pc.cyan("npm i -g claude-second-brain@latest")}) or pass --force. Skipped.`)
@@ -1024,6 +1026,7 @@ async function cmdUpgrade(args) {
   // universal agents read ~/.agents/skills. Decided before retiring removes the old links.
   const linkAgents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
     && [...GLOBAL_SKILLS, ...RETIRED_SKILLS].some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
+  if (AGENT_IDS.some(id => AGENTS[id].globalSkillsDir && RETIRED_SKILLS.some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))) fromV1 = true
   await retireSkills({ global: true, interactive: isInteractive && !yes, force, dryRun })
   const outdated = []
   for (const name of GLOBAL_SKILLS) {
@@ -1036,6 +1039,26 @@ async function cmdUpgrade(args) {
     } else {
       const result = await installGlobalSkills({ isInteractive: false, agents: linkAgents })
       p.log.success(`Global skills ${globalSkillSummary(result)} ${pc.dim(`(${toDisplayPath(CANONICAL_GLOBAL_DIR)})`)}`)
+    }
+  }
+
+  // 1.x had no MCP server, and the 2.0 skill works only through it: register csb with
+  // the agents found here, once, when moving off 1.x. Later upgrades leave the
+  // registration alone (it may carry --read-only or --http).
+  if (fromV1) {
+    if (dryRun) {
+      p.log.info(`Would register the ${pc.cyan("csb")} MCP server with the agents found here (${pc.cyan("csb mcp install")})`)
+    } else {
+      try {
+        const { results } = registerMcp({})
+        if (results.length) {
+          p.log.step(`MCP server ${pc.cyan("csb")} registered (the second-brain skill uses it)\n${results.map(r => r.ok ? pc.dim(`${r.agent} (${r.detail})`) : pc.yellow(`${r.agent}: ${r.detail}`)).join("\n")}`)
+        } else {
+          p.log.warn(`No MCP agent found to register with. The second-brain skill needs the csb MCP server: run ${pc.cyan("csb mcp install")}.`)
+        }
+      } catch (err) {
+        p.log.warn(`Couldn't register the MCP server (${err.message}). Run ${pc.cyan("csb mcp install")}.`)
+      }
     }
   }
 
