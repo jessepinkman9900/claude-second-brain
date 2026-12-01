@@ -2,7 +2,8 @@ name: PR preview
 description: >
   Publish a built static site to a GitHub Pages branch under
   <umbrella-dir>/pr-<N>/ for each pull request, remove it when the PR closes,
-  and keep one PR comment with the preview link. Uses only git and gh.
+  and keep one PR comment with the preview link. Deploys with git and
+  comments with actions/github-script.
   Needs a checkout that can push (actions/checkout) and the job permissions
   `contents: write` and `pull-requests: write`.
 
@@ -30,7 +31,7 @@ inputs:
     required: false
     default: 'true'
   token:
-    description: Token used for the PR comment.
+    description: Token used for the PR comment (needs pull-requests write).
     required: false
     default: ${{ github.token }}
 
@@ -53,8 +54,37 @@ runs:
         SOURCE_DIR: ${{ inputs.source-dir }}
         PREVIEW_BRANCH: ${{ inputs.preview-branch }}
         UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
-        COMMENT: ${{ inputs.comment }}
-        GH_TOKEN: ${{ inputs.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         EVENT_ACTION: ${{ github.event.action }}
+
+    # One sticky comment per PR, found by a hidden marker: posted on the first
+    # deploy, edited on later deploys and when the preview is removed.
+    - name: Update PR comment
+      if: inputs.comment == 'true'
+      uses: actions/github-script@v7
+      env:
+        DEPLOYMENT_ACTION: ${{ steps.run.outputs.deployment-action }}
+        PREVIEW_URL: ${{ steps.run.outputs.preview-url }}
+        UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      with:
+        github-token: ${{ inputs.token }}
+        script: |
+          const { DEPLOYMENT_ACTION: action, PREVIEW_URL: url, PR_HEAD_SHA: sha } = process.env
+          const issue_number = Number(process.env.PR_NUMBER)
+          const marker = `<!-- pr-preview:${process.env.UMBRELLA_DIR.replace(/\/+$/, '')} -->`
+          const now = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
+          const body = action === 'deploy'
+            ? `${marker}\n**Preview:** ${url}\n\nBuilt from ${sha} at ${now}. It updates on every push to this PR.`
+            : `${marker}\n**Preview removed** because this PR was closed (${now}).`
+
+          const { owner, repo } = context.repo
+          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 })
+          const existing = comments.find(c => c.body?.startsWith(marker))
+          if (existing) {
+            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body })
+          } else if (action === 'deploy') {
+            await github.rest.issues.createComment({ owner, repo, issue_number, body })
+          }

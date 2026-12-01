@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Implementation of the pr-preview action (see action.yml next to this file).
+# Deploy step of the pr-preview action (see action.yml next to this file).
 # Publishes SOURCE_DIR to PREVIEW_BRANCH under UMBRELLA_DIR/pr-<N>/, or removes
-# that folder, then keeps one sticky PR comment linking to the preview.
+# that folder. The PR comment is a separate actions/github-script step.
 #
 # Inputs come from the environment (action.yml sets them):
 #   ACTION          deploy | remove | auto (auto: remove when the PR is closed)
@@ -9,8 +9,7 @@
 #   SOURCE_DIR      built site to publish (deploy only)
 #   PREVIEW_BRANCH  branch GitHub Pages serves from, e.g. gh-pages
 #   UMBRELLA_DIR    folder that holds all previews, e.g. pr-preview
-#   COMMENT         true to post/update the PR comment
-#   PR_HEAD_SHA, EVENT_ACTION, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT
+#   PR_HEAD_SHA, EVENT_ACTION, GITHUB_REPOSITORY, GITHUB_OUTPUT
 #
 # Run it from a checkout whose `origin` can be pushed to (actions/checkout
 # does this). Written for this repo to replace rossjrw/pr-preview-action;
@@ -77,27 +76,4 @@ else
     git -C "$work" rebase --quiet FETCH_HEAD
   done
   echo "pr-preview: $msg"
-fi
-
-# Sticky PR comment: find ours by its marker, then edit it or post a new one.
-if [ "${COMMENT:-true}" != true ] || [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
-  exit 0
-fi
-marker="<!-- pr-preview:$umbrella -->"
-now=$(date -u '+%Y-%m-%d %H:%M UTC')
-if [ "$action" = deploy ]; then
-  body="$marker
-**Preview:** $url
-
-Built from $sha at $now. It updates on every push to this PR."
-else
-  body="$marker
-**Preview removed** because this PR was closed ($now)."
-fi
-comment_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments?per_page=100" \
-  --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
-if [ -n "$comment_id" ]; then
-  gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" -f body="$body" >/dev/null
-elif [ "$action" = deploy ]; then
-  gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$pr/comments" -f body="$body" >/dev/null
 fi
