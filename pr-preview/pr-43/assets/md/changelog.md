@@ -1,7 +1,5 @@
 # Changelog
 
-Every released version of `claude-second-brain` on npm, newest first. Link to a release with its anchor, such as [`#csb@1.4.0`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-43/changelog#csb@1.4.0). The notes come from [`CHANGELOG.md`](https://github.com/jessepinkman9900/claude-second-brain/blob/main/CHANGELOG.md), which is also where each [GitHub release](https://github.com/jessepinkman9900/claude-second-brain/releases) gets its notes.
-
 ## csb@1.4.0 (2026-11-30)
 
 Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
