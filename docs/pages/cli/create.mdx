@@ -9,12 +9,14 @@ Create a new brain.
 ## Usage
 
 ```bash
-csb create [<name>] [--agent <ids>] [--copy]
+csb create [<name>] [--agent <ids>] [--copy] [--yes] [--remote <where>|--no-remote] [--no-skills] [--no-mcp]
 ```
 
 `csb <name>` is a shortcut for `csb create <name>`, and plain `csb` is the same as `csb create`.
 
-Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnpm qmd:setup` and `git init`, and registers it in `~/.claude-second-brain/config.toml`. The first brain you create becomes the default.
+Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnpm qmd:setup` and `git init`, installs the [second-brain skill](/skills/second-brain), registers the brain in `~/.claude-second-brain/config.toml`, and registers the [csb MCP server](/cli/mcp) with the agents it finds (Claude Code, Codex, Claude Desktop, Cursor). The first brain you create becomes the default.
+
+With a name and `--yes` it asks nothing, so scripts and agents can run it. The `create_brain` MCP tool runs exactly that.
 
 ## Arguments
 
@@ -50,6 +52,32 @@ Copy skills into each agent's folder instead of symlinking them to `~/.agents/sk
 csb create my-brain --copy
 ```
 
+### -y, --yes
+
+`boolean`
+
+No prompts: take every default. Needs a `name`. No git remote unless you pass `--remote`.
+
+```bash
+csb create work --yes --no-remote
+```
+
+### --remote \<where\>
+
+`github`, `cloudflare` or `none`, without asking. With `--yes`, GitHub needs `gh` already signed in.
+
+### --no-remote
+
+Same as `--remote none`.
+
+### --no-skills
+
+Don't install agent skills.
+
+### --no-mcp
+
+Don't register the MCP server. Run [`csb mcp install`](/cli/mcp) later.
+
 ### -h, --help
 
 Displays help message.
@@ -60,12 +88,12 @@ csb create --help
 
 ## Prompts
 
-All questions are asked up front, so the rest of setup runs unattended:
+All questions are asked up front, so the rest of setup runs unattended. `--yes` skips all of them:
 
 | Prompt | Default | Shown when |
 |---|---|---|
 | Brain name | `my-brain` | No `name` argument |
-| Git remote | none | Always: `GitHub`, `Cloudflare Artifacts` or `Skip` |
+| Git remote | none | No `--remote`/`--no-remote`: `GitHub`, `Cloudflare Artifacts` or `Skip` |
 | Repo name | the brain name | A remote is selected |
 | Artifacts namespace | `default` | Cloudflare Artifacts is selected |
 | Register qmd collections after install? | yes | Always |

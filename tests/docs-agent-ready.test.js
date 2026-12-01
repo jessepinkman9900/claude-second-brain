@@ -125,13 +125,13 @@ describe('makeHead', () => {
   })
 
   it('sets canonical, og:url, keywords and a Markdown alternate on every page', () => {
-    const tags = head('/skills/lint', { frontmatter: {} })
+    const tags = head('/skills/second-brain', { frontmatter: {} })
     assert.equal(tags.base, false)
-    assert.equal(tags.canonical, `${SITE}/skills/lint`)
-    assert.equal(tags.meta.ogUrl, `${SITE}/skills/lint`)
+    assert.equal(tags.canonical, `${SITE}/skills/second-brain`)
+    assert.equal(tags.meta.ogUrl, `${SITE}/skills/second-brain`)
     assert.equal(tags.meta.keywords, KEYWORDS.join(', '))
     assert.deepEqual(tags.link, [
-      { rel: 'alternate', type: 'text/markdown', href: `${SITE}/skills/lint.md` },
+      { rel: 'alternate', type: 'text/markdown', href: `${SITE}/skills/second-brain.md` },
     ])
     assert.equal(tags.script, undefined)
   })
@@ -208,10 +208,10 @@ describe('postbuild publishMarkdown', () => {
       mkdirSync(join(dir, 'assets', 'md', 'skills'), { recursive: true })
       writeFileSync(join(dir, 'assets', 'md', 'index.md'), '# Home')
       writeFileSync(join(dir, 'assets', 'md', '404.md'), '# Missing')
-      writeFileSync(join(dir, 'assets', 'md', 'skills', 'lint.md'), '# Lint')
+      writeFileSync(join(dir, 'assets', 'md', 'skills', 'second-brain.md'), '# Lint')
       const copied = await publishMarkdown(dir)
-      assert.deepEqual(copied, ['index.md', join('skills', 'lint.md')])
-      assert.equal(readFileSync(join(dir, 'skills', 'lint.md'), 'utf-8'), '# Lint')
+      assert.deepEqual(copied, ['index.md', join('skills', 'second-brain.md')])
+      assert.equal(readFileSync(join(dir, 'skills', 'second-brain.md'), 'utf-8'), '# Lint')
       assert.equal(existsSync(join(dir, '404.md')), false)
     } finally {
       rmSync(dir, { recursive: true, force: true })
