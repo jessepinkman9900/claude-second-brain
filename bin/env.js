@@ -13,7 +13,7 @@ export const CLI = join(BIN_DIR, "create.js")
 export const { version } = JSON.parse(readFileSync(join(BIN_DIR, "../package.json"), "utf8"))
 
 // Skills installed once per machine (~/.agents/skills + agent symlinks).
-export const GLOBAL_SKILLS = ["brain-ingest", "brain-remember", "brain-search", "brain-refresh"]
+export const GLOBAL_SKILLS = ["second-brain"]
 
 // Skills earlier releases shipped and this one replaces. `csb upgrade` and
 // `csb skills` remove the copies csb installed (unedited ones without asking).

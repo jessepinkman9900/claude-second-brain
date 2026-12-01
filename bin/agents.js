@@ -302,6 +302,7 @@ export async function linkGlobalSkill(id, name, { copy = false } = {}) {
 // Project installs always copy — vaults are git repos, and real files sync
 // across machines where symlinks may not. Returns the list of dirs written.
 export async function installProjectSkills(root, srcSkillsDir, skillNames, agents) {
+  if (!skillNames.length) return []
   const srcResolved = resolve(srcSkillsDir)
   const targets = [...new Set(agents.map(id => AGENTS[id].skillsDir))]
   const written = []

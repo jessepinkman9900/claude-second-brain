@@ -22,7 +22,7 @@ A command that does something *inside* a brain's vault (lint the wiki, reindex q
 3. **Older vaults.** Check `vaultHasScript(dir, "<script>")`. If a vault predates the script, either fall back to the copy bundled under `TEMPLATE` (as `csb lint` does, run with `node`, for zero-dependency scripts) or report that the vault needs the script. Never silently skip it.
 4. **Zero new dependencies.** Prefer plain Node scripts (`node scripts/...js`) for anything that doesn't need the vault's `node_modules`. Only scripts that need qmd use `tsx` and dependencies; for those, csb runs `pnpm install` first when `node_modules` is missing.
 
-Current vault commands: `csb lint` → `pnpm lint:wiki`, `csb reindex` → `pnpm qmd:reindex`. (`csb qmd` and `csb exec` are generic passthroughs and predate this rule.)
+Current vault commands: `csb lint` → `pnpm wiki:lint`, `csb reindex` → `pnpm qmd:reindex`, `csb rebuild` → `pnpm qmd:setup` then `pnpm qmd:reindex` (after deleting the index). The MCP tools' CLI twins (`TWINS` in `bin/create.js`) follow the same rule: `csb read` → `pnpm page:read`, `csb log` → `log:read`, `csb check-source` → `source:check`, `csb save-source` → `source:save`, `csb save-conversation` → `conversation:save`, `csb write-pages` → `pages:write`, `csb ingest-source` → `source:ingest`. Those scripts take JSON on stdin (`--input -`), print JSON with `--json`, and print `{"error":{code,message,hint}}` on failure, so the MCP tool, the twin and a bare `pnpm` call all behave the same. (`csb qmd` and `csb exec` are generic passthroughs and predate this rule.)
 
 ## Kind 2: cross-vault commands live in csb
 

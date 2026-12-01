@@ -12,7 +12,7 @@ import {
 } from "./agents.js"
 import { CSB_CONFIG, CSB_ROOT, parseConfig } from "./config.js"
 import {
-  GLOBAL_SKILLS, TEMPLATE, commandExists, readSkillVersion, systemPnpmUsable, toDisplayPath, version,
+  GLOBAL_SKILLS, RETIRED_SKILLS, TEMPLATE, commandExists, readSkillVersion, systemPnpmUsable, toDisplayPath, version,
 } from "./env.js"
 import { cmdMcp, registerMcp } from "./mcp.js"
 import { runDoctor } from "./doctor.js"
@@ -1020,6 +1020,10 @@ async function cmdUpgrade(args) {
   }
 
   // Global skills are shared by every brain: retire old ones and refresh them once.
+  // Agents that had csb's global skills (current or retired) get the new ones linked;
+  // universal agents read ~/.agents/skills. Decided before retiring removes the old links.
+  const linkAgents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
+    && [...GLOBAL_SKILLS, ...RETIRED_SKILLS].some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
   await retireSkills({ global: true, interactive: isInteractive && !yes, force, dryRun })
   const outdated = []
   for (const name of GLOBAL_SKILLS) {
@@ -1030,10 +1034,7 @@ async function cmdUpgrade(args) {
     if (dryRun) {
       p.log.info(`Global skills to update to v${version}: ${outdated.join(", ")}`)
     } else {
-      // Re-link for agents that already have the skills; universal agents read ~/.agents/skills.
-      const agents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
-        && GLOBAL_SKILLS.some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
-      const result = await installGlobalSkills({ isInteractive: false, agents })
+      const result = await installGlobalSkills({ isInteractive: false, agents: linkAgents })
       p.log.success(`Global skills ${globalSkillSummary(result)} ${pc.dim(`(${toDisplayPath(CANONICAL_GLOBAL_DIR)})`)}`)
     }
   }

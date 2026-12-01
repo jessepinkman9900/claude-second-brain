@@ -173,7 +173,7 @@ describe('skill install fixes', () => {
     const home = mkdtempSync(join(tmpdir(), 'csb-c2-'))
     const template = join(home, 'template') // a "2.0" template that no longer ships the old skills
     mkdirSync(join(template, '.claude', 'skills', 'second-brain'), { recursive: true })
-    const shipped = readFileSync(resolve('template/.claude/skills/brain-search/SKILL.md'))
+    const shipped = readFileSync(resolve('tests/fixtures/skills-1.4.0/brain-search/SKILL.md'))
     const vault = join(home, 'vault')
     for (const dir of ['.claude/skills/brain-search', '.agents/skills/brain-search', '.claude/skills/lint']) {
       mkdirSync(join(vault, dir), { recursive: true })

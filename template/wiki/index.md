@@ -8,7 +8,7 @@ updated: 2026-01-01
 
 ## Sources Ingested
 
-_No sources ingested yet. Run `/brain-ingest` to add your first source._
+_No sources ingested yet. Ask your agent to ingest one ("ingest this URL into my brain")._
 
 ## Topic Pages
 

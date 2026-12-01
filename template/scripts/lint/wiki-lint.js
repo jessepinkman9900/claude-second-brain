@@ -8,7 +8,7 @@
  *                    `[[wiki/...]]` path CLAUDE.md asks for (warning)
  *   - contradiction  `[!WARNING] Contradiction` callouts still on a page (info)
  *
- * The /lint skill runs this first and uses its output for the mechanical checks,
+ * The lint_wiki MCP tool (and the second-brain skill's lint job) runs this first and uses its output for the mechanical checks,
  * so the agent only reads pages for the judgment calls (stale claims, data gaps).
  * No dependencies: plain Node 22.
  *
