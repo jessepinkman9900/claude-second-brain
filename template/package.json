@@ -5,7 +5,8 @@
   "scripts": {
     "qmd:setup": "tsx scripts/qmd/setup.ts",
     "qmd:reindex": "tsx scripts/qmd/reindex.ts",
-    "lint:wiki": "node scripts/lint/wiki-lint.js"
+    "lint:wiki": "node scripts/lint/wiki-lint.js",
+    "remember": "node scripts/remember/remember.js"
   },
   "dependencies": {
     "@tobilu/qmd": "^2.1.0"

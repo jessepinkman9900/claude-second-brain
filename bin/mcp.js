@@ -1,4 +1,5 @@
-// `csb mcp …`: a local, read-only MCP server over every registered brain.
+// `csb mcp …`: a local MCP server over every registered brain. Read-only,
+// except the remember tool, which files a conversation note in the wiki.
 //
 //   csb mcp serve [--http] [--port N]   run the server (stdio by default)
 //   csb mcp start|stop|restart|status   manage one shared background HTTP server
@@ -109,12 +110,56 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: true, openWorldHint: false },
   },
+  {
+    name: "remember",
+    title: "Remember (writes to the wiki)",
+    description:
+      "WRITE TOOL. Save decisions and learnings from this conversation into a brain's wiki. " +
+      "It creates wiki/sources/conversation-YYYY-MM-DD-<slug>.md, adds it to wiki/index.md, appends a `remember` entry to wiki/log.md, " +
+      "and, if the brain is a git repo, commits wiki/ as \"remember: <subject>\" (no push). " +
+      "Before calling: show the user the items you plan to save and get their OK. Capture only what is worth finding again in a month: " +
+      "decisions (with why and what was ruled out), learnings, stable facts, open questions. Write in your own words. " +
+      "Never include secrets (keys, tokens, passwords); inputs that look like one are refused. " +
+      "Use search first and pass the existing pages this touches as related. It doesn't edit those pages: an agent with file access " +
+      "can fold the new knowledge into them afterwards (/brain-remember does both).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        subject: { type: "string", minLength: 1, description: "Short title, e.g. 'Use OIDC for npm publish'. Also the commit subject." },
+        abstract: { type: "string", minLength: 1, description: "One paragraph on what this covers." },
+        decisions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              decision: { type: "string" },
+              why: { type: "string" },
+              ruledOut: { type: "string", description: "Alternatives considered and rejected." },
+            },
+            required: ["decision"],
+            additionalProperties: false,
+          },
+        },
+        learnings: { type: "array", items: { type: "string" }, description: "Gotchas, root causes, how something works." },
+        facts: { type: "array", items: { type: "string" } },
+        openQuestions: { type: "array", items: { type: "string" } },
+        context: { type: "string", description: "Where this came from: repo or directory, agent." },
+        tags: { type: "array", items: { type: "string" } },
+        related: { type: "array", items: { type: "string" }, description: "Existing wiki pages this touches, e.g. wiki/npm or [[wiki/ci]]." },
+        brain: { type: "string", description: "Brain to save to. Default: the default brain." },
+      },
+      required: ["subject", "abstract"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
 ]
 
 const SERVER_INSTRUCTIONS =
-  "Read-only access to the user's second brains: Obsidian vaults whose wiki/ folder is an LLM-maintained knowledge base " +
+  "Access to the user's second brains: Obsidian vaults whose wiki/ folder is an LLM-maintained knowledge base " +
   "(wiki/index.md is the master index, wiki/overview.md the synthesis, wiki/sources/ one page per source). " +
-  "Use search to find pages, then read_page to read them. Cite pages as [[wiki/page]] wikilinks."
+  "Use search to find pages, then read_page to read them. Cite pages as [[wiki/page]] wikilinks. " +
+  "remember is the only tool that writes: use it when the user asks to remember or save something, after confirming what to save."
 
 async function listBrainsTool() {
   const { defaultBrain, brains } = await loadBrains()
@@ -237,7 +282,28 @@ async function readPageTool({ path, brain }) {
   return { brain: b.name, path: inside.split(sep).join("/"), content: await readFile(file, "utf8") }
 }
 
+// The behavior lives in the vault script (template/scripts/remember/remember.js,
+// `pnpm remember`), so agents, skills and this tool share one implementation.
+// Vaults scaffolded before it existed use the copy bundled with csb.
+async function rememberTool({ brain, ...note }) {
+  const [b] = pickBrains(await loadBrains(), brain, { fallbackToDefault: true })
+  const own = join(b.path, "scripts", "remember", "remember.js")
+  const script = existsSync(own) ? own : join(__dirname, "..", "template", "scripts", "remember", "remember.js")
+  const r = await new Promise(resolve => {
+    const child = spawn(process.execPath, [script, "--vault", b.path, "--json"], { cwd: b.path, stdio: ["pipe", "pipe", "pipe"] })
+    let stdout = "", stderr = ""
+    child.stdout.on("data", d => { stdout += d })
+    child.stderr.on("data", d => { stderr += d })
+    child.on("error", err => resolve({ status: -1, stdout, stderr: err.message }))
+    child.on("close", status => resolve({ status, stdout, stderr }))
+    child.stdin.end(JSON.stringify(note))
+  })
+  if (r.status !== 0) throw new Error((r.stderr || r.stdout).trim().replace(/^remember: /, "") || `remember exited ${r.status}`)
+  return { brain: b.name, ...JSON.parse(r.stdout) }
+}
+
 export async function callTool(name, args = {}) {
+  if (name === "remember") return rememberTool(args)
   if (name === "list_brains") return listBrainsTool()
   if (name === "search") return searchTool(args)
   if (name === "read_page") return readPageTool(args)

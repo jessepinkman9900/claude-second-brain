@@ -47,8 +47,8 @@ test("stdio: list_brains, search across brains, read_page and path guards", asyn
   try {
     await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "serve"], env, stderr: "ignore" }))
     const { tools } = await client.listTools()
-    assert.deepEqual(tools.map(t => t.name).sort(), ["list_brains", "read_page", "search"])
-    assert.ok(tools.every(t => t.annotations.readOnlyHint))
+    assert.deepEqual(tools.map(t => t.name).sort(), ["list_brains", "read_page", "remember", "search"])
+    for (const t of tools) assert.equal(t.annotations.readOnlyHint, t.name !== "remember", t.name)
 
     const brains = await client.callTool({ name: "list_brains", arguments: {} })
     assert.deepEqual(brains.structuredContent.brains.map(b => [b.name, b.default, b.indexed]), [["work", true, true], ["personal", false, true]])
@@ -78,6 +78,60 @@ test("stdio: list_brains, search across brains, read_page and path guards", asyn
     const bad = await client.callTool({ name: "search", arguments: { query: "x", brain: "nope" } })
     assert.equal(bad.isError, true)
     assert.match(text(bad), /Available: work, personal/)
+  } finally {
+    await client.close()
+    rmSync(home, { recursive: true, force: true })
+  }
+})
+
+test("remember files a conversation note, logs it and commits it", async () => {
+  const { home, root, env } = fixture()
+  const vault = join(root, "work")
+  const git = (...args) => spawnSync("git", args, { cwd: vault, encoding: "utf8" })
+  const client = new Client({ name: "test", version: "0" })
+  try {
+    git("init", "-q")
+    git("-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-q", "--allow-empty", "-m", "init")
+    writeFileSync(join(vault, "wiki", "index.md"), "---\ntype: admin\nupdated: 2026-01-01\n---\n\n# Wiki Index\n\n## Sources Ingested\n\n_No sources ingested yet. Run `/brain-ingest` to add your first source._\n\n## Topic Pages\n\n_No topic pages yet._\n")
+    writeFileSync(join(vault, "unrelated.md"), "not part of the commit\n")
+    const genv = { ...env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.com", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.com" }
+    await client.connect(new StdioClientTransport({ command: process.execPath, args: [cli, "mcp", "serve"], env: genv, stderr: "ignore" }))
+    const note = {
+      subject: "Use OIDC for npm publish",
+      abstract: "Publishing moved to npm trusted publishing.",
+      decisions: [{ decision: "Publish with OIDC", why: "no long-lived token", ruledOut: "an NPM_TOKEN secret" }],
+      learnings: ["The npm version is pinned in mise.toml."],
+      related: ["[[wiki/kafka]]"],
+      date: "2026-12-01",
+    }
+    const r = await client.callTool({ name: "remember", arguments: note })
+    assert.equal(r.isError, undefined, text(r))
+    assert.equal(r.structuredContent.brain, "work")
+    assert.equal(r.structuredContent.page, "wiki/sources/conversation-2026-12-01-use-oidc-for-npm-publish.md")
+    assert.equal(r.structuredContent.committed, true)
+    const page = readFileSync(join(vault, r.structuredContent.page), "utf8")
+    assert.match(page, /^---\ntype: source-summary\ntags: \[conversation\]/)
+    assert.match(page, /## Decisions\n\n- Publish with OIDC\n  - \*\*Why:\*\* no long-lived token\n  - \*\*Ruled out:\*\* an NPM_TOKEN secret/)
+    const index = readFileSync(join(vault, "wiki", "index.md"), "utf8")
+    assert.match(index, /## Sources Ingested\n\n- \[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\] — Use OIDC for npm publish \(conversation\)\n\n## Topic Pages/)
+    assert.doesNotMatch(index, /No sources ingested yet/)
+    assert.match(readFileSync(join(vault, "wiki", "log.md"), "utf8"),
+      /## \[2026-12-01\] remember \| Use OIDC for npm publish\n\n\[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\] \| Pages touched: \[\[wiki\/index\]\], \[\[wiki\/kafka\]\]\nsource: conversation \| hash: -\n$/)
+    assert.equal(git("log", "-1", "--format=%s").stdout.trim(), "remember: Use OIDC for npm publish")
+    assert.match(git("status", "--porcelain").stdout, /\?\? unrelated\.md/)
+
+    const again = await client.callTool({ name: "remember", arguments: note })
+    assert.equal(again.structuredContent.page, "wiki/sources/conversation-2026-12-01-use-oidc-for-npm-publish-2.md")
+
+    const secret = await client.callTool({ name: "remember", arguments: { ...note, facts: ["key is ghp_0123456789abcdefghijABCDEFGHIJ"] } })
+    assert.equal(secret.isError, true)
+    assert.match(text(secret), /GitHub token/)
+    const missing = await client.callTool({ name: "remember", arguments: { ...note, related: ["wiki/nope"] } })
+    assert.equal(missing.isError, true)
+    assert.match(text(missing), /doesn't exist/)
+    const empty = await client.callTool({ name: "remember", arguments: { subject: "x", abstract: "y", brain: "personal" } })
+    assert.equal(empty.isError, true)
+    assert.match(text(empty), /nothing to remember/)
   } finally {
     await client.close()
     rmSync(home, { recursive: true, force: true })

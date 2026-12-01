@@ -68,6 +68,7 @@ jobs:
           check "scripts/qmd/setup.ts"                     "$VAULT/scripts/qmd/setup.ts"
           check "scripts/qmd/reindex.ts"                   "$VAULT/scripts/qmd/reindex.ts"
           check "scripts/lint/wiki-lint.js"                "$VAULT/scripts/lint/wiki-lint.js"
+          check "scripts/remember/remember.js"             "$VAULT/scripts/remember/remember.js"
           # The fresh wiki must lint clean.
           if (cd "$VAULT" && node scripts/lint/wiki-lint.js > /dev/null); then
             echo "PASS: wiki-lint passes on a fresh vault"
