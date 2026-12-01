@@ -2,7 +2,7 @@
 
 > claude-second-brain is an open-source CLI (`npx claude-second-brain`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd.
 
-It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and a set of Agent Skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.
+It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and one Agent Skill (`second-brain`) that works through the csb MCP tools to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.
 
 ## Docs
 
@@ -18,10 +18,13 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb exec](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec.md): csb exec runs any command inside the default or a named claude-second-brain brain's directory with INDEX_PATH set, for vault-local scripts like pnpm qmd:reindex.
 - [csb skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills.md): csb skills installs or updates the claude-second-brain Agent Skills for Claude Code, Codex, Cursor, GitHub Copilot and 11 more agents, using the same layout as npx skills.
 - [csb git-token](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/git-token.md): csb git-token mints a new Cloudflare Artifacts git token for a claude-second-brain brain and saves it in the vault's .git/config so git push and pull work again.
+- [csb search](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search.md): csb search runs qmd keyword, semantic or hybrid search across every brain or one, from any directory, and prints hits with their brain, path, wikilink and snippet.
+- [Wiki commands](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki.md): The csb wiki commands (read, log, check-source, save-source, write-pages, ingest-source, save-conversation) are CLI twins of the MCP tools: the same JSON in and out, for scripts and testing.
 - [csb lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
 - [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
+- [csb rebuild](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild.md): csb rebuild deletes a brain's qmd search index and builds it again from scratch: collections, full-text index and every embedding. Use it when the index is corrupt or out of step.
 - [csb upgrade](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade.md): csb upgrade brings an existing claude-second-brain brain up to the installed release: schema, vault skills, qmd scripts, .gitignore and global skills, keeping your edits and notes.
-- [csb mcp](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp.md): csb mcp runs a local MCP server over all your brains, so Claude Code, Codex and other agents can search, read and remember into your wikis. Start, stop and check it like a systemctl service.
+- [csb mcp](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp.md): csb mcp runs a local MCP server over all your brains, with 12 tools to search, read, ingest, remember and lint. Start, stop and check it like a systemctl service, and install it in Claude Code, Codex, Claude Desktop or Cursor.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -30,13 +33,8 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [Obsidian](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/obsidian.md): Open a claude-second-brain vault in Obsidian: what the bundled .obsidian config turns on, how the wiki's frontmatter and wikilinks show up in graph view and backlinks, and what to leave alone.
 - [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/obsidian-git.md): How the obsidian-git plugin bundled with every claude-second-brain vault auto-commits, pulls and pushes your notes, which settings it ships with, and how to change them.
 - [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/icloud.md): Read your claude-second-brain wiki on iPhone and iPad through iCloud Drive: keep a second clone in Obsidian's iCloud folder that obsidian-git on your Mac keeps in sync, with git kept out of iCloud.
-- [Skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills.md): The Agent Skills that run the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ingest, remember, search, refresh, rebuild and lint, plus how to install and update them.
-- [/brain-ingest](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest.md): The /brain-ingest skill: check the log so nothing is ingested twice, read a new source or URL, write a source summary page, update affected pages, flag contradictions, log it, and commit.
-- [/brain-remember](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember.md): The /brain-remember skill: save the decisions, learnings and open questions from the current agent conversation into the wiki as a conversation source page, then fold them into related pages.
-- [/brain-search](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-search.md): The /brain-search skill: query the wiki with qmd hybrid search, read the top pages, answer with [[wikilink]] citations, and optionally file the answer as a Q&A page.
-- [/brain-refresh](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-refresh.md): The /brain-refresh skill: rescan the vault and regenerate qmd embeddings for new or changed files, or re-embed everything with force.
-- [/brain-rebuild](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-rebuild.md): The /brain-rebuild skill (destructive): propose a new qmd collection and context schema, then drop and rebuild the search index from scratch after approval.
-- [/lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/lint.md): The /lint skill: health-check the wiki for orphan pages, broken wikilinks, unresolved contradictions, stale claims, missing pages and data gaps, and fix what is safe.
+- [Skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills.md): The second-brain Agent Skill runs the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ask, ingest, remember and lint, plus how to install and update it.
+- [second-brain](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain.md): The second-brain skill: one Agent Skill that answers from your wiki, ingests sources, remembers conversations and health-checks the wiki, all through the csb MCP tools.
 
 ## Project
 
@@ -61,7 +59,7 @@ npx claude-second-brain
 
 [Get started](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/getting-started) · Want the details first? [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/how-it-works) · [CLI reference](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli) · [GitHub](https://github.com/jessepinkman9900/claude-second-brain)
 
-Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.
+Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources and answers with citations, through one skill and the csb MCP tools.
 
 **Your sources:**
 
@@ -88,7 +86,7 @@ One command gives you a fully wired knowledge system:
 * The scaffolded folder **is your Obsidian vault** — open it directly, with [obsidian-git](https://github.com/Vinzent03/obsidian-git) pre-configured for seamless sync
 * **Git** ([GitHub](https://github.com), [Cloudflare Artifacts](https://developers.cloudflare.com/artifacts/), or any remote) is the source of truth — version history, anywhere access, and a backup you control
 
-You've been reading papers, articles, and books for years. Drop a source in, run [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest), and your agent reads it — extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
+You've been reading papers, articles, and books for years. Drop a source in, tell your agent to [ingest it](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain#ingest), and it reads it — extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
 
 > Inspired by [Andrej Karpathy's approach to LLM-powered knowledge management](https://x.com/karpathy/status/2040470801506541998?s=20) — share an "idea file" with an LLM agent and let it build and maintain your knowledge base.
 
@@ -168,7 +166,7 @@ Open `~/.claude-second-brain/my-brain/` as a vault in Obsidian — the folder is
 
 ## Multiple brains
 
-Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) always operate on the **default brain** in `~/.claude-second-brain/config.toml`. The first brain created is set as the default automatically.
+Run `csb create <name>` (or `npx claude-second-brain create <name>`) to create additional brains. Each gets its own folder under `~/.claude-second-brain/` and its own isolated qmd index. The [second-brain skill](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) and the [MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) use the **default brain** in `~/.claude-second-brain/config.toml` unless you name another one (search covers every brain). The first brain created is set as the default automatically.
 
 See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli) for `ls`, `use`, `rm`, `path`, `qmd`, `exec`, `skills`, `git-token`, `upgrade`, and `doctor` subcommands that manage and target specific brains.
 
@@ -228,19 +226,22 @@ csb ls
 ## Available commands
 
 * [`csb create [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/create): Create a new brain. Interactive unless you pass a name and flags. `csb <name>` is a shortcut.
-* [`csb ls`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls): List all registered brains. The default brain is marked with `*`.
+* [`csb ls [--json]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls): List all registered brains. The default brain is marked with `*`.
 * [`csb use <name>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/use): Set the default brain.
 * [`csb rm [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rm): Delete one or more brains, and optionally their remotes.
 * [`csb path [qmd|config|root]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/path): Print a path for the default (or named) brain.
 * [`csb qmd <qmd args…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/qmd): Run `qmd` against the default (or named) brain.
 * [`csb exec -- <cmd…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec): Run a command inside the default (or named) brain's directory.
-* [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
+* [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills): Install or update the second-brain skill for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/remotes/cloudflare-artifacts) brain.
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
+* [`csb rebuild [<name>…] [--yes]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild): Delete a brain's search index and build it again from scratch.
+* [`csb search <query…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search): Search every brain, or one, with keyword, semantic or hybrid search.
+* [`csb read`, `log`, `check-source`, `save-source`, `write-pages`, `ingest-source`, `save-conversation`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki): CLI twins of the MCP tools, JSON in and out.
 * [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
-* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (search, read, remember) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
-* [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
+* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (12 tools: search, read, ingest, remember, lint, …) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code, Codex, Claude Desktop and Cursor.
+* [`csb doctor [--json]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
 
@@ -284,12 +285,14 @@ Create a new brain.
 ## Usage
 
 ```bash
-csb create [<name>] [--agent <ids>] [--copy]
+csb create [<name>] [--agent <ids>] [--copy] [--yes] [--remote <where>|--no-remote] [--no-skills] [--no-mcp]
 ```
 
 `csb <name>` is a shortcut for `csb create <name>`, and plain `csb` is the same as `csb create`.
 
-Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnpm qmd:setup` and `git init`, and registers it in `~/.claude-second-brain/config.toml`. The first brain you create becomes the default.
+Creates the brain at `~/.claude-second-brain/<name>/`, runs `pnpm install`, `pnpm qmd:setup` and `git init`, installs the [second-brain skill](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain), registers the brain in `~/.claude-second-brain/config.toml`, and registers the [csb MCP server](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) with the agents it finds (Claude Code, Codex, Claude Desktop, Cursor). The first brain you create becomes the default.
+
+With a name and `--yes` it asks nothing, so scripts and agents can run it. The `create_brain` MCP tool runs exactly that.
 
 ## Arguments
 
@@ -325,6 +328,32 @@ Copy skills into each agent's folder instead of symlinking them to `~/.agents/sk
 csb create my-brain --copy
 ```
 
+### -y, --yes
+
+`boolean`
+
+No prompts: take every default. Needs a `name`. No git remote unless you pass `--remote`.
+
+```bash
+csb create work --yes --no-remote
+```
+
+### --remote \<where>
+
+`github`, `cloudflare` or `none`, without asking. With `--yes`, GitHub needs `gh` already signed in.
+
+### --no-remote
+
+Same as `--remote none`.
+
+### --no-skills
+
+Don't install agent skills.
+
+### --no-mcp
+
+Don't register the MCP server. Run [`csb mcp install`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) later.
+
 ### -h, --help
 
 Displays help message.
@@ -335,12 +364,12 @@ csb create --help
 
 ## Prompts
 
-All questions are asked up front, so the rest of setup runs unattended:
+All questions are asked up front, so the rest of setup runs unattended. `--yes` skips all of them:
 
 | Prompt | Default | Shown when |
 |---|---|---|
 | Brain name | `my-brain` | No `name` argument |
-| Git remote | none | Always: `GitHub`, `Cloudflare Artifacts` or `Skip` |
+| Git remote | none | No `--remote`/`--no-remote`: `GitHub`, `Cloudflare Artifacts` or `Skip` |
 | Repo name | the brain name | A remote is selected |
 | Artifacts namespace | `default` | Cloudflare Artifacts is selected |
 | Register qmd collections after install? | yes | Always |
@@ -365,7 +394,7 @@ List all registered brains.
 ## Usage
 
 ```bash
-csb ls
+csb ls [--json]
 ```
 
 Alias: `csb list`.
@@ -373,6 +402,10 @@ Alias: `csb list`.
 Prints each brain in `~/.claude-second-brain/config.toml` with its path, creation date and git remote. The default brain is shown in bold with a `*` marker.
 
 ## Options
+
+### --json
+
+Print `{config, default, brains: [{name, path, default, exists, indexed, pages, version, outdated, created, git_remote}]}`. The `list_brains` [MCP tool](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) returns the same.
 
 ### -h, --help
 
@@ -396,7 +429,7 @@ csb use <name>
 
 Aliases: `csb default`, `csb switch`.
 
-Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec), and the global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`).
+Rewrites the `default = "…"` line in `~/.claude-second-brain/config.toml`. Every later command that resolves the default brain uses the new one: [`csb path`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/path), [`csb qmd`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/qmd), [`csb exec`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec), and the [MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) the second-brain skill calls.
 
 ## Arguments
 
@@ -516,7 +549,7 @@ Print a path for the default (or named) brain.
 csb path [root|qmd|config] [--brain <name>]
 ```
 
-The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) call this to resolve paths at run time, so they work from any working directory.
+Use it in scripts that need a brain's folder or index. (The 1.x skills called it; the 2.0 skill reaches brains through the [MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) instead.)
 
 ## Arguments
 
@@ -731,9 +764,10 @@ csb skills --help
 
 ## Install skills for any agent
 
-* **Global skills** (`brain-ingest`, `brain-remember`, `brain-search`, `brain-refresh`) are written once to `~/.agents/skills/<name>`, with a `.csb-version` marker. Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Amp and Cline read `~/.agents/skills` directly.
+* **The global skill** (`second-brain`, with its `references/` folder) is written once to `~/.agents/skills/second-brain`, with a `.csb-version` marker. Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Amp and Cline read `~/.agents/skills` directly.
 * Agents with their own folder get a **symlink** to the shared copy: `~/.claude/skills` (Claude Code, honours `CLAUDE_CONFIG_DIR`), `~/.codeium/windsurf/skills`, `~/.config/goose/skills`, `~/.kiro/skills`, `~/.roo/skills`, `~/.continue/skills`, `~/.junie/skills`, `~/.augment/skills`. If a symlink can't be created, or with `--copy`, the skill is copied instead.
-* **Vault-local skills** (`brain-rebuild`, `lint`) stay in the vault's `.claude/skills/` and are copied (never symlinked, since the vault is a git repo) into each other selected agent's project folder (`.agents/skills/`, `.windsurf/skills/`, …) of the default brain, or the one named with `--brain`. Commit them to sync.
+* **The vault copy** in `.claude/skills/second-brain` is copied (never symlinked, since the vault is a git repo) into each other selected agent's project folder (`.agents/skills/`, `.windsurf/skills/`, …) of the default brain, or the one named with `--brain`. Commit it to sync.
+* **Retired 1.x skills** (`brain-*`, `lint`) that csb installed are removed along the way, unless you edited them.
 
 Agents are detected by their config folder (e.g. `~/.codex`, `~/.cursor`, `~/.copilot`). Upgrading from a release that installed only to `~/.claude/skills`: run `csb skills` once, and existing copies there are replaced with symlinks to `~/.agents/skills`.
 
@@ -833,6 +867,92 @@ Displays help message.
 csb git-token --help
 ```
 
+<!-- Source: /cli/search -->
+
+# csb search
+
+Search your brains from any directory. It's the CLI twin of the `search_pages` [MCP tool](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) and returns the same results.
+
+## Usage
+
+```bash
+csb search <query…> [--brain <name>] [--mode keyword|semantic|hybrid] [--collection wiki|raw-sources|all] [--limit N] [--json]
+```
+
+It searches every registered brain unless you pass `--brain`. Each hit shows its brain, path, title, score and a snippet.
+
+* **keyword** (default): BM25 full-text search. Fast, and needs no models.
+* **semantic**: vector search.
+* **hybrid**: both, with LLM reranking. The best results, and the slowest.
+
+Semantic and hybrid need the embedding models, which [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex) downloads on its first run. Without them the search runs as keyword and says so. A brain with no search index is skipped with the command that fixes it; when it's the only brain searched, the command fails with that fix.
+
+## Options
+
+### --brain \<name>
+
+Search one brain instead of all of them.
+
+### --mode \<mode>
+
+`keyword` (default), `semantic` or `hybrid`.
+
+### --collection \<name>
+
+`wiki` (default), `raw-sources`, or `all`.
+
+### --limit \<n>
+
+The most hits to return.
+
+### --json
+
+Print `{query, mode, collection, results: [{brain, path, wikilink, title, score, snippet}], skipped}`.
+
+```bash
+csb search kafka retention
+csb search "how does the log compact" --mode hybrid --brain work
+```
+
+<!-- Source: /cli/wiki -->
+
+# Wiki commands
+
+Each vault tool of the [MCP server](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) has a CLI twin that takes the same input and returns the same result. Use them in scripts, to test a change without an agent, or to see exactly what a tool would do.
+
+| Command | MCP tool | Vault script |
+|---|---|---|
+| `csb read <path>` | `read_page` | `pnpm page:read` |
+| `csb log` | `read_log` | `pnpm log:read` |
+| `csb check-source <url-or-path>` | `check_source` | `pnpm source:check` |
+| `csb save-source` | `save_source` | `pnpm source:save` |
+| `csb write-pages` | `write_pages` | `pnpm pages:write` |
+| `csb ingest-source` | `ingest_source` | `pnpm source:ingest` |
+| `csb save-conversation` | `save_conversation` | `pnpm conversation:save` |
+
+The rest: [`csb search`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search) is `search_pages`, [`csb lint --json`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint) is `lint_wiki`, [`csb ls --json`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls) is `list_brains`, and [`csb doctor --json`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor) is `check_setup`.
+
+## Usage
+
+```bash
+csb read wiki/kafka.md [--brain <name>]
+echo '{"kind":"edit","title":"Fix links","pages":[…]}' | csb write-pages [--brain <name>]
+csb ingest-source --input ingest.json --brain work
+```
+
+The write commands read JSON from stdin, or from a file with `--input <file>`. Every command prints JSON, and on failure prints `{"error": {"code", "message", "hint"}}` and exits 1.
+
+Each one is a thin wrapper: csb picks the brain (`--brain`, `--path`, or the default) and runs the vault's script, which does the work. The scripts are plain Node with no dependencies, so `pnpm pages:write < change.json` inside the vault does the same thing without csb. A brain created before a script existed uses the copy bundled with csb until [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade) adds it.
+
+`csb <command> --help` shows the full input format.
+
+## What every write does
+
+* Checks the input before touching disk: paths under `wiki/` (or new files in `raw-sources/`), frontmatter with `type` and `updated`, no secrets, and the `base_hash` from `csb read` for any page that exists (else `CONFLICT`).
+* Writes the pages, adds index lines for new pages, appends one entry to `wiki/log.md`.
+* Commits only the touched files, one commit per call, when the brain is a git repo. Nothing is pushed.
+* Restores every file if any step fails.
+
 <!-- Source: /cli/lint -->
 
 # csb lint
@@ -847,7 +967,7 @@ csb lint [<name>…] [--brain <name>] [--path <dir>] [--all] [--json]
 
 With no target, `csb lint` shows a multi-select of your registered brains with the default brain preselected, and lints each one you pick. When there's no terminal to prompt in, or with `--json`, it lints the default brain.
 
-It's a thin wrapper: it runs `pnpm lint:wiki` inside each vault (passing `--json` through), the same script [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/lint) starts with. Vaults scaffolded before `lint:wiki` existed use the copy bundled with the CLI.
+It's a thin wrapper: it runs `pnpm lint:wiki` inside each vault (passing `--json` through), the same script behind the `lint_wiki` [MCP tool](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) that the [second-brain skill](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) starts a health check with. Vaults scaffolded before `lint:wiki` existed use the copy bundled with the CLI.
 
 ## Checks
 
@@ -913,7 +1033,7 @@ csb reindex [<name>…] [--brain <name>] [--path <dir>] [--all]
 
 With no target, `csb reindex` shows a multi-select of your registered brains with the default brain preselected, and reindexes each one you pick. When there's no terminal to prompt in, it reindexes the default brain.
 
-It's a thin wrapper: it runs `pnpm qmd:reindex` inside each vault, the same as [`/brain-refresh`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-refresh). If the vault has no `node_modules`, it runs `pnpm install` first. It uses the pnpm on your PATH when it's version 10 or newer, otherwise `mise exec -- pnpm` (set `CSB_USE_MISE=1` to always use mise). The first run downloads about 2GB of embedding models.
+It's a thin wrapper: it runs `pnpm qmd:reindex` inside each vault. Pages written through the [MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) are indexed on their own; run this after editing files by hand. To start over, use [`csb rebuild`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild). If the vault has no `node_modules`, it runs `pnpm install` first. It uses the pnpm on your PATH when it's version 10 or newer, otherwise `mise exec -- pnpm` (set `CSB_USE_MISE=1` to always use mise). The first run downloads about 2GB of embedding models.
 
 Exits 1 if any target fails or isn't a brain vault (no `scripts/qmd/reindex.ts`). The other targets still run.
 
@@ -947,6 +1067,48 @@ Displays help message.
 csb reindex --help
 ```
 
+<!-- Source: /cli/rebuild -->
+
+# csb rebuild
+
+Delete a brain's search index and build it again from scratch. For a routine refresh after adding pages, use [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex) instead; the write tools also keep the index current on their own.
+
+## Usage
+
+```bash
+csb rebuild [<name>…] [--brain <name>] [--path <dir>] [--all] [-y|--yes]
+```
+
+It deletes `.qmd/index.sqlite` (and its `-wal`/`-shm` files), then runs `pnpm qmd:setup` and `pnpm qmd:reindex` in the vault (running `pnpm install` first if the vault has no `node_modules`). Every page is embedded again, which takes a while on a big wiki.
+
+In a terminal it asks before deleting anything. Without a terminal (a script or an agent) it needs `--yes`.
+
+With no target it picks brains the same way as [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex). Exits 1 if any target fails.
+
+## Options
+
+### `<name>`, --brain \<name>
+
+Rebuild a registered brain. Repeat to rebuild several.
+
+### --path \<dir>
+
+Rebuild any brain vault folder, registered or not.
+
+### --all
+
+Rebuild every registered brain.
+
+### -y, --yes
+
+Don't ask first.
+
+### -h, --help
+
+```bash
+csb rebuild --help
+```
+
 <!-- Source: /cli/upgrade -->
 
 # csb upgrade
@@ -972,7 +1134,8 @@ csb upgrade             # apply it (asks first)
 * **Template files**: `CLAUDE.md`, `AGENTS.md`, every skill in `.claude/skills/`, the vault-local skills in other agents' folders already in the vault (`.agents/skills/`, `.windsurf/skills/`, …), everything in `scripts/`, `package.json`, `pnpm-workspace.yaml` (pnpm's native-build allowlist) and `mise.toml`. Files new in a release, such as a new script, are added.
 * **`.gitignore`**: lines the template has and yours doesn't are appended. Nothing is removed.
 * **Git index**: if git still tracks the qmd index (`.qmd/`, `qmd.sqlite*`) or the per-device Obsidian files (`.obsidian/workspace.json`, `workspace-mobile.json`), they are removed from git with `git rm --cached`. The files stay on disk.
-* **Global skills**: `brain-ingest`, `brain-search` and `brain-refresh` in `~/.agents/skills` are updated if they're from another release, and re-linked for the agents that already have them.
+* **Global skills**: `second-brain` in `~/.agents/skills` is updated if it's from another release, and linked for the agents that already have csb skills.
+* **Retired skills**: skills an earlier release installed that this one replaces (the 1.x `brain-ingest`, `brain-remember`, `brain-search`, `brain-refresh`, `brain-rebuild` and `lint`) are removed from the vault, `~/.agents/skills` and agents' skill folders. Only copies csb installed and you haven't edited are removed; an edited one is kept and listed, and a skill of yours that happens to share a name is never touched.
 
 It never touches `wiki/`, `raw-sources/`, `README.md` or the rest of `.obsidian/`, and it doesn't commit. Review the changes with `git status`, then commit them, or let obsidian-git commit them on its next sync. If `package.json` or `pnpm-workspace.yaml` changed, run `csb exec -- pnpm install`.
 
@@ -1062,43 +1225,70 @@ Exits 1 when a brain is skipped: its folder is missing, or a newer `csb` upgrade
 
 # csb mcp
 
-A local [MCP](https://modelcontextprotocol.io) server over every registered brain. Agents get four tools:
+A local [MCP](https://modelcontextprotocol.io) server over every registered brain. It's how the [second-brain skill](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain), and any agent without the skill, reads and writes your wikis. Brains are read from `config.toml` on every call, so a brain you create while the server runs shows up right away.
 
-* `list_brains`: each brain's name, folder, whether it's the default, and whether its search index exists.
-* `search`: qmd search across every brain or one (`brain`). `mode` is `search` (keyword BM25, the default), `vsearch` (semantic) or `query` (hybrid with reranking, best and slowest). `collection` is `wiki` (default), `raw-sources` or `all`.
-* `read_page`: one markdown page, by vault-relative path (`wiki/kafka.md`) or wikilink (`[[wiki/kafka]]`). Paths outside the vault and dot folders (`.git`, `.env`, `.obsidian`) are refused.
-* `remember`: the one **write** tool (annotated `readOnlyHint: false`). It saves decisions, learnings, facts and open questions from the conversation, like [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember):
+## Tools
 
-  1. writes `wiki/sources/conversation-YYYY-MM-DD-<slug>.md` (never overwriting: `-2`, `-3` …),
-  2. adds it to the Sources section of `wiki/index.md`,
-  3. appends a `remember` entry to `wiki/log.md`,
-  4. if the brain is a git repo, commits only `wiki/` as `remember: <subject>`. It never pushes.
+Every tool takes an optional `brain`; leave it out to use the default brain (search covers every brain). Names and fields are snake_case, and every tool declares an output schema.
 
-  Pass existing pages it touches as `related` (they must exist). Input that looks like a secret (tokens, private keys, URLs with passwords) is refused. Unlike the skill, it doesn't rewrite those related pages; an agent with file access can fold the note into them afterwards. Agents are told to confirm what to save with you first.
+**Read** (annotated `readOnlyHint: true`):
 
-  The tool runs the vault's own `scripts/remember/remember.js` (`pnpm remember`, plain Node), falling back to the copy bundled with csb for brains created before it existed. [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade) adds it to older brains.
+| Tool | What it returns |
+|---|---|
+| `list_brains` | Each brain's name, folder, default flag, whether it has a search index, page count, and whether it needs `csb upgrade`. |
+| `check_setup` | [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor) as JSON: each check with a status (`ok`, `warn`, `fail`) and a fix command. |
+| `search_pages` | qmd search. `mode` is `keyword` (BM25, default), `semantic` or `hybrid`; `collection` is `wiki` (default), `raw-sources` or `all`. Hits are `{brain, path, wikilink, title, score, snippet}`. Without the embedding models it falls back to keyword and says so; a brain without an index is listed under `skipped` with its fix. |
+| `read_page` | One file by path or wikilink (`wiki/kafka`, `[[wiki/kafka]]`, `raw-sources/articles/post.md`): content, frontmatter, a 12-character `hash`, outgoing links and backlinks. Paths outside the vault and dot folders (`.git`, `.env`, `.obsidian`) are refused. |
+| `read_log` | Recent `wiki/log.md` entries, newest first, filtered by `kind` and `since`. |
+| `check_source` | Whether a URL or `raw-sources/` file was ingested: `new`, `changed` (edited since) or `ingested`, with the earlier entry in `last`. |
+| `lint_wiki` | Broken links, orphans, bad frontmatter, bare-name links, open contradictions and `missing_pages`, like [`csb lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint). |
 
-Brains are read from `config.toml` on every call, so a brain you create while the server runs shows up right away.
+**Write** (annotated `readOnlyHint: false`):
+
+| Tool | What it does |
+|---|---|
+| `save_source` | Saves a source's text under `raw-sources/` without ingesting it. Never overwrites; the same bytes return the existing file. |
+| `ingest_source` | Files an ingest in one commit: the raw source (if new), the `wiki/sources/` summary, every page it touched, index lines for new pages, and an `ingest` (or `reingest`) log entry with the source's hash. Refuses an unchanged source (`ALREADY_INGESTED`) unless `force`. |
+| `write_pages` | Creates or updates wiki pages as one logged commit (`kind`: `query`, `lint`, `edit`, …). Used for lint fixes, filed answers and edits you ask for. |
+| `save_conversation` | Remembers a conversation: writes `wiki/sources/conversation-<date>-<slug>.md` from `decisions`, `learnings`, `facts` and `open_questions`, folds it into the `pages` you pass, logs `remember` and commits. |
+| `create_brain` | Creates a new brain like [`csb create --yes`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/create), sending progress while dependencies install. |
+
+Every write is checked before anything touches disk: paths must stay under `wiki/` (or `raw-sources/` for new sources), pages need frontmatter with `type` and `updated`, input that looks like a secret is refused, and a page that exists needs the `base_hash` from `read_page`, so an agent can't overwrite an edit it didn't see. Only the touched files are committed, one commit per call; nothing is pushed. If any step fails, every file is restored. After a write, the search index catches up in the background.
+
+Writes to one brain run one at a time. A write that waits more than 30 seconds for the one before it returns `LOCKED`.
+
+## Errors
+
+A failed call returns `isError` with `{"error": {"code", "message", "hint"}}`. The hint is the next step, written for the agent: `CONFLICT` (read the page again, merge, retry with the new hash), `LOCKED`, `NOT_FOUND`, `ALREADY_INGESTED`, `INVALID_FRONTMATTER`, `SECRET_DETECTED`, `PATH_NOT_ALLOWED`, `INDEX_MISSING`, `READ_ONLY` and others.
+
+## Prompts
+
+Clients that show MCP prompts (as slash commands in Claude Code and Claude Desktop) get two:
+
+* `ingest` (`source`, optional `brain`): the ingest steps for a URL, file or pasted text.
+* `remember` (optional `focus`, `brain`): the steps to save this conversation.
+
+They carry the same instructions as the skill's reference files, so agents without the skill follow the same workflow.
 
 ## Usage
 
 ```bash
-csb mcp serve [--http] [--port <n>]   # run in the foreground (stdio by default)
-csb mcp start [--port <n>]            # run one shared HTTP server in the background
+csb mcp serve [--http] [--port <n>] [--read-only]   # run in the foreground (stdio by default)
+csb mcp start [--port <n>] [--read-only]            # run one shared HTTP server in the background
 csb mcp stop
-csb mcp restart [--port <n>]
+csb mcp restart [--port <n>] [--read-only|--read-write]
 csb mcp status [--json]
 csb mcp logs [-n <lines>] [-f]
-csb mcp install [--agent <ids>] [--http] [--port <n>]
+csb mcp install [--agent <ids>] [--http] [--port <n>] [--read-only]
 csb mcp uninstall [--agent <ids>]
 ```
 
 ## Two ways to connect
 
-**stdio (simplest).** The agent launches `csb mcp serve` itself, one process per session, and stops it when the session ends. Nothing to start or stop.
+**stdio (simplest).** The agent launches `csb mcp serve` itself, one process per session, and stops it when the session ends. Nothing to start or stop. [`csb create`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/create) registers it this way.
 
 ```bash
-csb mcp install   # registers `csb mcp serve` with Claude Code and Codex
+csb mcp install
 ```
 
 **HTTP (one shared server).** `csb mcp start` runs a single background server at `http://127.0.0.1:7878/mcp` that every agent connects to, managed like a systemctl service.
@@ -1109,15 +1299,19 @@ csb mcp install --http
 csb mcp status
 ```
 
+## Read-only mode
+
+`--read-only` hides the five write tools, and calling one anyway returns `READ_ONLY`. Use it for an agent that should search your brains but never change them. `restart` keeps the mode unless you pass `--read-only` or `--read-write`, and `status` shows it.
+
 ## start, stop, restart, status, logs
 
-`start` runs `csb mcp serve --http` in the background and waits until it answers. State lives in `~/.claude-second-brain/mcp/`: `server.json` (pid, port, url, start time, version) and `server.log`. Starting a server that's already running does nothing.
+`start` runs `csb mcp serve --http` in the background and waits until it answers. State lives in `~/.claude-second-brain/mcp/`: `server.json` (pid, port, url, start time, version, mode) and `server.log`. Starting a server that's already running does nothing.
 
 `stop` sends SIGTERM (SIGKILL after 5 seconds) and removes `server.json`. Stopping a server that isn't running exits 0.
 
-`restart` stops and starts again on the same port, unless you pass `--port`. Run it after upgrading csb so the server runs the new version.
+`restart` stops and starts again on the same port and mode, unless you pass `--port`. Run it after upgrading csb so the server runs the new version.
 
-`status` pings the server and prints its url, pid, uptime, version and brains, plus the last lines of the log. Like `systemctl status`, it exits 0 when running, 3 when not running, and 1 when the process is alive but not answering. If the server died, `status` reports a stale pid file, and `start` or `stop` cleans it up. `--json` prints the same as JSON.
+`status` pings the server and prints its url, pid, uptime, mode, version and brains, plus the last lines of the log. Like `systemctl status`, it exits 0 when running, 3 when not running, and 1 when the process is alive but not answering. If the server died, `status` reports a stale pid file, and `start` or `stop` cleans it up. `--json` prints the same as JSON.
 
 `logs` prints the last 50 lines of `server.log`. `-n <lines>` changes the count; `-f` follows it.
 
@@ -1126,15 +1320,21 @@ csb mcp status
 `install` registers the server at user scope, so every project sees it:
 
 * **Claude Code:** `claude mcp add --scope user csb -- csb mcp serve` (or `--transport http csb http://127.0.0.1:7878/mcp` with `--http`).
-* **Codex:** a `[mcp_servers.csb]` block in `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`), with `command`/`args` or, with `--http`, `url`.
+* **Codex:** a `[mcp_servers.csb]` block in `~/.codex/config.toml` (or `$CODEX_HOME/config.toml`).
+* **Claude Desktop:** an `mcpServers.csb` entry in `claude_desktop_config.json` (`~/Library/Application Support/Claude/` on macOS, `%APPDATA%\Claude\` on Windows, `~/.config/Claude/` on Linux). Desktop apps don't inherit your shell's `PATH`, so the entry runs Node and the CLI by absolute path. Restart Claude Desktop afterwards.
+* **Cursor:** an `mcpServers.csb` entry in `~/.cursor/mcp.json`.
 
-Re-running it replaces the old entry. By default it installs for each agent it finds (`claude` on `PATH`, `~/.codex`); pick with `--agent claude,codex` or `--agent all`. When `csb` isn't installed globally, agents run `npx -y claude-second-brain mcp serve` instead. `uninstall` removes both entries.
+Other entries in those files are kept, and a file that isn't valid JSON is left alone with an error. Re-running `install` replaces the old entry. By default it installs for each agent it finds; pick with `--agent claude,codex,claude-desktop,cursor` or `--agent all`. When `csb` isn't installed globally, agents run `npx -y claude-second-brain mcp serve` instead. `uninstall` removes the entries.
 
 For any other agent, add an MCP server named `csb` that runs `csb mcp serve` (stdio) or points at `http://127.0.0.1:7878/mcp` (HTTP).
 
 ## Security
 
-Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. Every tool is read-only except `remember`, which only adds new files under `wiki/` and appends to `wiki/index.md` and `wiki/log.md`.
+Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. Writes stay inside `wiki/` and new files in `raw-sources/`, never touch `wiki/log.md` except to append, and refuse secrets. Use `--read-only` when an agent shouldn't write at all.
+
+## CLI twins
+
+Each vault tool has a CLI command that takes the same JSON, so you can script it or test it without an agent: `csb read`, `csb log`, `csb check-source`, `csb save-source`, `csb save-conversation`, `csb write-pages`, `csb ingest-source`, plus [`csb search`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search), [`csb lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint), `csb ls --json` and `csb doctor --json`. See [wiki commands](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki).
 
 ## Options
 
@@ -1144,11 +1344,15 @@ HTTP port for `serve --http`, `start`, `restart` and `install --http`. Default `
 
 ### --agent, -a \<ids>
 
-`install`/`uninstall` only: `claude`, `codex`, or `all`.
+`install`/`uninstall` only: `claude`, `codex`, `claude-desktop`, `cursor`, or `all`.
 
 ### --http
 
 `install` only: point agents at the background server instead of launching `csb mcp serve`.
+
+### --read-only
+
+`serve`, `start`, `restart` and `install`: no write tools.
 
 ### -h, --help
 
@@ -1171,7 +1375,7 @@ Verify your setup and suggest fixes.
 ## Usage
 
 ```bash
-csb doctor
+csb doctor [--brain <name>] [--json]
 ```
 
 ## Checks
@@ -1180,7 +1384,8 @@ csb doctor
 * A parseable `~/.claude-second-brain/config.toml`.
 * At least one registered brain, and a default brain that resolves.
 * For each brain: the `path` directory and the `qmd_index` file exist, and its schema and vault skills are from this release (see [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade)).
-* Each global skill is installed in `~/.agents/skills` at this release's version.
+* The `second-brain` skill is installed in `~/.agents/skills` at this release's version.
+* Whether the search models are downloaded. Without them search runs as keyword only; `csb reindex` downloads them.
 * Whether the background [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) server is running, answering, and on this release. Not running is fine: agents can launch `csb mcp serve` themselves.
 
 A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex).
@@ -1188,6 +1393,14 @@ A missing qmd index points you at [`csb reindex`](https://jessepinkman9900.githu
 Each failed or warning check prints a `Fix:` hint with the exact command to run. Exits non-zero when a check fails.
 
 ## Options
+
+### --brain \<name>
+
+Check one brain instead of all of them.
+
+### --json
+
+Print the report as JSON: `{version, ok, failures, warnings, tools, config, brains, skills, server}`, where every check is `{name, status, message, fix}` and `status` is `ok`, `warn` or `fail`. The `check_setup` [MCP tool](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) returns the same.
 
 ### -h, --help
 
@@ -1203,7 +1416,7 @@ csb doctor --help
 
 Sources go in on the left, your agent synthesizes them into the wiki, qmd indexes every page into a local hybrid search index, and git makes the whole vault editable from Obsidian and your agent on any device.
 
-Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.
+Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources and answers with citations, through one skill and the csb MCP tools.
 
 **Your sources:**
 
@@ -1227,7 +1440,7 @@ Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; yo
 
 ```
 ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│ Drop in a source │    │ /brain-ingest    │    │ Wiki grows       │
+│ Drop in a source │    │ ingest_source    │    │ Wiki grows       │
 │                  │    │                  │    │                  │
 │ · article        │───▶│ reads + extracts │───▶│ · cross-linked   │
 │ · PDF            │    │ key knowledge    │    │ · contradictions │
@@ -1236,7 +1449,7 @@ Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; yo
 └──────────────────┘    └──────────────────┘    └──────────────────┘
 ```
 
-Query it anytime with `/brain-search`. Get answers with inline `[[wiki/page]]` citations, not a list of files.
+Ask it anything, from any agent with the [second-brain skill](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) or the [csb MCP server](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp). Get answers with inline `[[wiki/page]]` citations, not a list of files.
 
 ## Directory layout
 
@@ -1269,10 +1482,10 @@ The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman990
 | `overview` | `wiki/overview.md` | Evolving high-level synthesis |
 | `topic` | `wiki/[concept].md` | A concept, domain, or idea |
 | `entity` | `wiki/[name].md` | A person, tool, company, or project |
-| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
+| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved when you ask your agent to remember a conversation (`save_conversation`) |
 | `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
 
-Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
+Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `check_source` reads to skip sources that are already ingested and unchanged.
 
 ## Frontmatter
 
@@ -1507,7 +1720,7 @@ obsidian-git does run on mobile, but its author describes mobile support as very
 
 ## Working alongside your agent
 
-Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest) commits each ingest on its own but doesn't push, so obsidian-git's next sync pushes it. Other skills don't commit, so obsidian-git's automatic commits pick up their edits.
+Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. Every write through the [csb MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) (an ingest, a remembered conversation, a lint fix) is committed on its own but never pushed, so obsidian-git's next sync pushes it.
 
 * After an ingest, wait for obsidian-git's next sync, or push from the agent's session.
 * If a rebase stops on a conflict, obsidian-git shows an error notice. Fix it in a terminal (`git status`, resolve, `git rebase --continue`), or ask your agent to do it.
@@ -1578,23 +1791,22 @@ Then:
 
 # Skills
 
-The wiki ships with a set of [Agent Skills](https://agentskills.io) that cover the full workflow, and they work in any agent that supports skills: Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. No manual prompting, no copy-pasting.
+The wiki ships with one [Agent Skill](https://agentskills.io), [**second-brain**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain), and it works in any agent that supports skills: Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. You don't type a command; the skill triggers on what you ask for:
 
-## Daily workflow
+* **Ask**: "what do I know about X?" The agent searches, reads the best pages and answers with `[[wiki/page]]` citations.
+* **Ingest**: "ingest this" with a URL or a file in `raw-sources/`. The agent checks it isn't already ingested, writes a source summary, updates the pages it touches, flags contradictions and commits.
+* **Remember**: "remember this". The decisions and learnings from the conversation become a source page, folded into related pages.
+* **Lint**: "health-check the wiki". Broken links, orphans, contradictions and gaps, fixed with your OK.
 
-* [**`/brain-ingest`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest) — Drop a file into `raw-sources/`. Your agent summarizes the source, creates a `wiki/sources/` page, updates related topic pages, and flags contradictions.
-* [**`/brain-remember`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember) — Say "remember this" in any session. Your agent saves the decisions and learnings from the conversation as a `wiki/sources/` page and folds them into related pages.
-* [**`/brain-search`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-search) — Ask anything. Your agent runs hybrid search, reads the most relevant pages, and writes an answer with inline `[[wiki/page]]` citations.
-* [**`/lint`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/lint) — Health-check the wiki. Surfaces orphan pages, broken links, unresolved contradictions, and data gaps.
+The skill does all of this through the [csb MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp), so it needs the MCP server registered with your agent. `csb create` does that for you; otherwise run `csb mcp install`.
 
-## Maintenance
+Search index maintenance is a CLI job, not a skill: [`csb reindex`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex) refreshes embeddings and [`csb rebuild`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild) rebuilds the index from scratch.
 
-* [**`/brain-refresh`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-refresh) — Re-scan the vault and regenerate vector embeddings for new or changed files.
-* [**`/brain-rebuild`**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-rebuild) — **Destructive.** Redesigns the qmd schema, drops the old index, and rebuilds from scratch. Use only when the current structure no longer fits how you search.
+> **Upgrading from 1.x?** The six 1.x skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) are replaced by second-brain. [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade) removes the copies csb installed and keeps any you edited.
 
-## Install or update skills
+## Install or update
 
-The skills follow the [Agent Skills](https://agentskills.io/specification) format, so they work in Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI, OpenCode, Windsurf, Goose and more. `/brain-ingest`, `/brain-remember`, `/brain-search`, and `/brain-refresh` install globally during setup — once to `~/.agents/skills/`, with symlinks from agent-specific folders like `~/.claude/skills/`. `/brain-rebuild` and `/lint` live inside the vault at `.claude/skills/` and are copied to `.agents/skills/` and other agents' folders for the agents you pick.
+The skill installs globally during setup: once to `~/.agents/skills/second-brain/`, with symlinks from agent-specific folders like `~/.claude/skills/`. Each brain also gets a copy in `.claude/skills/` (and `.agents/skills/` and other agents' folders, for the agents you pick).
 
 To install for more agents later, or after upgrading the CLI:
 
@@ -1604,174 +1816,74 @@ npx claude-second-brain skills --agent codex,cursor,github-copilot
 
 See [Install skills for any agent](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills#install-skills-for-any-agent) for the full layout.
 
-The skill copies inside an existing brain (`.claude/skills/`, `.agents/skills/`, …) and its `CLAUDE.md` don't change when you upgrade the CLI. Update them with [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade), which keeps any skill you edited:
+The copy inside an existing brain and its `CLAUDE.md` don't change when you upgrade the CLI. Update them with [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade), which keeps anything you edited:
 
 ```bash
 npx claude-second-brain upgrade
 ```
 
-To pull in improvements from the latest template:
+You can also install it with the `skills` CLI:
 
 ```bash
-# Install or update all 6 wiki skills
-npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills -a claude-code -y
-
-# Or update a specific skill
-npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills --skill brain-ingest -a claude-code -y
-```
-
-Once installed via `npx skills`, future updates are a single command:
-
-```bash
+npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills --skill second-brain -a claude-code -y
 npx skills update -a claude-code
 ```
 
-<!-- Source: /skills/brain-ingest -->
+<!-- Source: /skills/second-brain -->
 
-# /brain-ingest
+# second-brain
 
-Ingest a new source into the wiki.
+One skill covers everything an agent does with your brain. It triggers on what you say, so there's no command to remember:
 
-Drop a file into `raw-sources/articles/`, `raw-sources/pdfs/`, or `raw-sources/personal/`, or give it a URL, then run `/brain-ingest`. Your agent will:
+| You say | The agent |
+|---|---|
+| "what do I know about Kafka?", "search my notes", "check the wiki" | answers from the wiki with `[[wiki/page]]` citations |
+| "ingest this", "add this to my brain", a URL or a `raw-sources/` file, "reingest" | ingests the source |
+| "remember this", "save this to my brain", "note this decision" | saves the conversation's decisions and learnings |
+| "lint the wiki", "any broken links?", "orphan pages" | health-checks the wiki and fixes what you agree to |
 
-1. **Check the log** in `wiki/log.md`. If this source was already ingested and hasn't changed, it says so and stops. If the file changed, it ingests it as an update.
-2. **Read** the source in full. A URL is first saved as markdown in `raw-sources/articles/`, so the original survives even if the page changes.
-3. **Summarize** it in 3–5 bullets and ask you what matters most.
-4. **Create** a `wiki/sources/[slug].md` page with abstract, key claims, notable quotes, and your synthesis note.
-5. **Update** or create topic/entity pages that the source touches, integrating it as prose (not copy-paste) with source attribution.
-6. **Flag contradictions** with `[!WARNING]` callouts on any page where the new source disagrees with existing claims.
-7. **Log** the ingest in `wiki/log.md`, with the source's path and a content hash.
-8. **Commit** the ingest to git on its own, so you can review it or undo it with `git revert`.
+`SKILL.md` stays short: it names the job, lists the tools and the wiki's rules, and points to one reference file per job (`references/ask.md`, `ingest.md`, `remember.md`, `lint.md`) that the agent reads before it starts. Source: [template/.claude/skills/second-brain](https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills/second-brain).
 
-## Ingesting only what's new
+The skill runs no shell commands. Every read and write goes through the [csb MCP tools](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp), which find your brains in `config.toml`, check paths, frontmatter, secrets and page hashes, append to `wiki/log.md` and commit each change on its own. If the tools aren't connected, the agent tells you to run `csb mcp install`.
 
-The log is the record of what has been ingested. Each ingest entry ends with a `source:` line:
+## Ask
+
+1. `search_pages` with your question (`hybrid` for questions, `keyword` for names). Without the search models it falls back to keyword and says so.
+2. `read_page` the 2 to 5 best hits, following links and backlinks where they help.
+3. An answer with inline `[[wiki/page]]` citations, a confidence level, and the gaps named plainly ("The wiki doesn't cover X").
+4. If the answer pulls several pages together, it offers to file it as a `wiki/qa/` page (`write_pages`, `kind: "query"`).
+
+## Ingest
+
+1. **Check first.** `check_source` looks the URL or file up in `wiki/log.md`: `new`, `changed` (edited since its ingest, so it's ingested again as an update) or `ingested` (done, so it stops unless you say "reingest" or "force"). "Ingest everything new" checks each file and ingests the new and changed ones one at a time.
+2. **Read.** The agent fetches a URL itself and converts it to markdown; the tool saves it under `raw-sources/articles/` so the original survives.
+3. **Discuss.** A 3 to 5 bullet summary, and a question about what matters most.
+4. **Write.** One `ingest_source` call files the `wiki/sources/<slug>.md` summary and every topic and entity page it touched, with `[!WARNING] Contradiction` callouts where the source disagrees with the wiki. It adds index lines for new pages, logs the ingest and commits it as `ingest: <title>` (`reingest:` for an update).
+
+Each ingest entry in the log records the source and a content hash, which is how `check_source` knows what's new:
 
 ```
-## [2026-11-30] ingest | My Article
+## [2026-12-01] ingest | My Article
 
 [[wiki/sources/my-article]] | Pages touched: [[wiki/topic-a]], [[wiki/topic-b]]
 source: raw-sources/articles/my-article.md | hash: 1a2b3c4d5e6f
 ```
 
-The hash is the first 12 characters of the file's SHA-256. A saved web page also gets `| url: <url>` at the end of that line, and the URL is checked before anything is fetched.
+## Remember
 
-* **Same file, same hash**: skipped.
-* **Same file, new hash**: ingested again as an update. The existing source summary page is revised, not duplicated, and the log entry says `reingest`.
-* **Force it**: say "reingest" or "force" to ingest again even when nothing changed.
-* **Catch up**: say "ingest everything new" to check every file in `raw-sources/`. Your agent lists the new and changed ones, confirms, then ingests each with its own log entry and commit.
-
-## Commits
-
-When the brain is a git repo, each ingest ends with one commit of `wiki/` and the source file, with a subject like `ingest: My Article` (`reingest:` for an update). Other changes in the vault are left out of it. The skill doesn't push; [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/obsidian-git) or you do that. To undo an ingest, `git revert` its commit.
-
-Scope: global skill, installed once at `~/.agents/skills/brain-ingest/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-ingest`). Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd` — both read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-ingest/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-ingest/SKILL.md).
-
-<!-- Source: /skills/brain-remember -->
-
-# /brain-remember
-
-Save what you figured out in the current conversation.
-
-`/brain-ingest` reads external sources: articles, PDFs, URLs. `/brain-remember` treats the conversation you are in as the source. Run it at the end of a working session, or just say "remember this" or "remember that we chose X because Y". Your agent will:
-
-1. **Gather** the decisions (with why and what was ruled out), learnings, stable facts and open questions from the conversation. Narration and anything obvious from the code or git history is skipped.
-2. **Confirm** the list with you before writing anything.
-3. **Create** a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page (`type: source-summary`, tagged `conversation`) with the date, repo or directory, and one section per category.
-4. **Fold in** each item on the related topic and entity pages, creating pages that don't exist yet, and flag a `[!WARNING] Contradiction` where a decision reverses something already in the wiki.
-5. **Log** a `remember` entry in `wiki/log.md`, add the page to `wiki/index.md`, and, if the brain is a git repo, commit the change on its own (`remember: Subject`) so it is easy to review or `git revert`. It never pushes.
-
-It never writes secrets: keys, tokens and passwords are described, not copied.
-
-Agents that reach your brain only over MCP can use the `remember` tool of [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp). It runs steps 3 and 5 through the vault script `scripts/remember/remember.js` (`pnpm remember`), but doesn't rewrite the related pages (step 4).
-
-Example:
+The conversation is the source. The agent gathers the decisions (with why and what was ruled out), learnings, stable facts and open questions, confirms the list with you, then calls `save_conversation` once. That writes `wiki/sources/conversation-YYYY-MM-DD-<slug>.md`, folds the knowledge into the related topic pages, logs a `remember` entry and commits it as `remember: <subject>`. Secrets are refused.
 
 ```
-/brain-remember the decision to publish to npm with OIDC trusted publishing
+remember the decision to publish to npm with OIDC trusted publishing
 ```
 
-Scope: global skill, installed once at `~/.agents/skills/brain-remember/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-remember`), so it works from any project, not only inside the vault. Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd`, which read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-remember/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-remember/SKILL.md).
+## Lint
 
-<!-- Source: /skills/brain-search -->
+`lint_wiki` finds broken links, orphan pages, bad frontmatter, bare-name links, open contradictions and the most-linked missing pages. The agent adds the two checks a script can't do (stale claims and data gaps), proposes fixes, and applies the ones you agree to with `write_pages` (`kind: "lint"`). The same checks run from the terminal with [`csb lint`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint).
 
-# /brain-search
+## Where it's installed
 
-Query the wiki to answer a question.
-
-Runs hybrid search (vector + BM25) across the entire wiki, reads the 2–5 most relevant pages, and synthesizes an answer with inline `[[wiki/page]]` citations. Flags gaps where the wiki has no coverage.
-
-If the answer pulls together multiple pages in a novel way, it offers to file it as a permanent `wiki/qa/[slug].md` entry — so the synthesis compounds next time.
-
-Scope: global skill, installed once at `~/.agents/skills/brain-search/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-search`). Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd` — both read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-search/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-search/SKILL.md).
-
-<!-- Source: /skills/brain-refresh -->
-
-# /brain-refresh
-
-Refresh the qmd index.
-
-Re-scans all collections for new or changed files and regenerates vector embeddings. Run after a bulk ingest session or manual edits to the wiki.
-
-Pass `force` to re-embed every chunk — useful after changing the embedding model.
-
-Scope: global skill, installed once at `~/.agents/skills/brain-refresh/SKILL.md` and symlinked into each selected agent's global skills dir (e.g. `~/.claude/skills/brain-refresh`). Paths resolve at call time via `npx claude-second-brain path` and `npx claude-second-brain qmd` — both read `~/.claude-second-brain/config.toml` to find the default brain. Source: [template/.claude/skills/brain-refresh/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-refresh/SKILL.md).
-
-<!-- Source: /skills/brain-rebuild -->
-
-# /brain-rebuild
-
-**Destructive.** Redesign the qmd schema from scratch.
-
-Use only when the current collection/context structure no longer fits how you search — for example, when the wiki has grown into new domains that deserve their own collections.
-
-What it does:
-
-1. Analyzes the current wiki.
-2. Proposes new collections and contexts.
-3. **Waits for your approval** before any destructive action.
-4. Patches `scripts/qmd/setup.ts`, drops the old index, and rebuilds embeddings from scratch.
-
-Scope: vault-local, installed at `.claude/skills/brain-rebuild/SKILL.md` and copied into each other selected agent's project skills dir (e.g. `.agents/skills/brain-rebuild`). Source: [template/.claude/skills/brain-rebuild/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/brain-rebuild/SKILL.md).
-
-<!-- Source: /skills/lint -->
-
-# /lint
-
-Health-check the wiki.
-
-Reports on:
-
-* **Orphan pages** — wiki pages with no inbound `[[links]]`.
-* **Unresolved contradictions** — pages with `[!WARNING] Contradiction` callouts that haven't been resolved.
-* **Stale claims** — claims superseded by newer sources.
-* **Missing pages** — concepts/entities referenced by `[[links]]` that lack their own page.
-* **Broken links** — wikilinks pointing to files that don't exist.
-* **Data gaps** — important topics that lack source coverage; suggests specific sources to investigate.
-
-## The lint script
-
-The mechanical checks run as a plain Node script with no dependencies, so the agent doesn't have to read every page to find broken links or orphans. `/lint` runs it first and works from its JSON output. You can run it yourself from the vault root:
-
-```bash
-csb lint                                  # from anywhere; pick brains or pass --path
-pnpm lint:wiki                            # readable report, inside the vault
-node scripts/lint/wiki-lint.js --json     # JSON, what /lint reads
-```
-
-| Check | Severity | What it finds |
-|-------|----------|---------------|
-| `broken-link` | error | A `[[wikilink]]` that points to no file in the vault. Links inside code are ignored. |
-| `frontmatter` | error | A page with no frontmatter, or a missing or invalid `type` or `updated` date. |
-| `orphan` | warning | A page no other wiki page links to. `index.md`, `log.md` and `overview.md` are exempt, and links from `log.md` don't count. |
-| `short-link` | warning | A link that only resolves by bare file name, not the full `[[wiki/...]]` path the schema asks for. |
-| `contradiction` | info | A `[!WARNING] Contradiction` callout still on a page. |
-
-The JSON also groups broken link targets into `missingPages`, most-linked first. The script exits 1 when it finds errors and 0 otherwise. Stale claims and data gaps need judgment, so the agent still does those by reading pages.
-
-Applies fixes where safe and flags everything else for your review. Appends a summary to `wiki/log.md`.
-
-Scope: vault-local, installed at `.claude/skills/lint/SKILL.md` and copied into each other selected agent's project skills dir (e.g. `.agents/skills/lint`). Source: [template/.claude/skills/lint/SKILL.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/template/.claude/skills/lint/SKILL.md).
+Globally: once at `~/.agents/skills/second-brain/` (with a `.csb-version` file), symlinked into each selected agent's global skills folder such as `~/.claude/skills/second-brain`, so it works from any project. Each brain also has a copy in `.claude/skills/second-brain/` and the other agents' project folders. See [Skills](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills) for installing and updating.
 
 <!-- Source: /ship-log -->
 
@@ -1779,17 +1891,47 @@ Scope: vault-local, installed at `.claude/skills/lint/SKILL.md` and copied into 
 
 A running record of every released version of `claude-second-brain` on npm. Newest releases first. For auto-generated notes and tags, see the [GitHub releases](https://github.com/jessepinkman9900/claude-second-brain/releases) page.
 
+## v2.0.0 — 2026-12-01
+
+One skill and a local MCP server replace the six 1.x skills. Agents now reach your brains through checked, logged, committed tool calls instead of shell commands.
+
+**Breaking:**
+
+* The six skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) are replaced by one, [**second-brain**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain). It triggers on what you say ("what do I know about…", "ingest this", "remember this", "lint the wiki") and loads one short reference file per job. Run `csb upgrade --all`: it removes the old copies csb installed (in vaults, `~/.agents/skills` and agents' folders), keeps any you edited, and installs second-brain.
+* The skill runs no shell commands; it needs the csb MCP server. `csb create` registers it, and `csb mcp install` does it for existing setups.
+* The template `CLAUDE.md` is now the schema only (layout, page types, frontmatter, rules); the workflows moved into the skill.
+
+**MCP server:**
+
+* [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) has 12 tools. Read: `list_brains`, `check_setup`, `search_pages`, `read_page`, `read_log`, `check_source`, `lint_wiki`. Write: `save_source`, `ingest_source`, `write_pages`, `save_conversation`, `create_brain`. snake_case names, output schemas, and errors as `{code, message, hint}`.
+* Every write checks paths, frontmatter, secrets and the page's `base_hash` before touching disk, appends its own log entry, adds index lines for new pages, commits only its files, and rolls back on failure. Writes to one brain are queued (`LOCKED` after 30 seconds), and the search index catches up in the background.
+* `--read-only` hides the write tools. Two prompts, `ingest` and `remember`, carry the workflows for clients without skills.
+* `csb mcp install` now also registers with Claude Desktop and Cursor.
+
+**CLI:**
+
+* New [`csb search`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search) across every brain, with keyword, semantic or hybrid mode, falling back to keyword without the models.
+* New [wiki commands](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki), CLI twins of the tools with the same JSON: `csb read`, `log`, `check-source`, `save-source`, `write-pages`, `ingest-source`, `save-conversation`. Each wraps a vault script (`pnpm page:read`, `pnpm pages:write`, …) that works without csb.
+* New [`csb rebuild`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild) deletes a brain's index and builds it again (replaces `/brain-rebuild`).
+* `csb ls --json` and `csb doctor --json`; doctor also warns when the search models aren't downloaded.
+* `csb create` takes `--yes`, `--remote github|cloudflare|none`, `--no-remote`, `--no-skills` and `--no-mcp`, so scripts and agents can create a brain without prompts.
+
+**Fixes:**
+
+* qmd's CLI could wipe a brain's search collections: it synced them from the global `~/.config/qmd/index.yml`, which doesn't list them. Each brain now keeps its collection config in `.qmd/index.yml` next to the index.
+* Global skills are installed as whole folders, so a skill's `references/` reach every agent.
+
 ## v1.4.0 — 2026-11-30
 
 Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
 
 **New skill:**
 
-* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
+* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
 
 **Ingest:**
 
-* [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
+* [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
 * "Ingest everything new" checks every file in `raw-sources/`, lists the new and changed ones, and ingests each in turn.
 * A URL is saved to `raw-sources/articles/` before it is ingested, so the original survives if the page changes. Existing raw sources are never overwritten.
 * In a git vault each ingest is committed on its own (`ingest: Title`), so it is easy to review or `git revert`. Nothing is pushed.

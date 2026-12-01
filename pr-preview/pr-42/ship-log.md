@@ -2,17 +2,47 @@
 
 A running record of every released version of `claude-second-brain` on npm. Newest releases first. For auto-generated notes and tags, see the [GitHub releases](https://github.com/jessepinkman9900/claude-second-brain/releases) page.
 
+## v2.0.0 — 2026-12-01
+
+One skill and a local MCP server replace the six 1.x skills. Agents now reach your brains through checked, logged, committed tool calls instead of shell commands.
+
+**Breaking:**
+
+* The six skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) are replaced by one, [**second-brain**](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain). It triggers on what you say ("what do I know about…", "ingest this", "remember this", "lint the wiki") and loads one short reference file per job. Run `csb upgrade --all`: it removes the old copies csb installed (in vaults, `~/.agents/skills` and agents' folders), keeps any you edited, and installs second-brain.
+* The skill runs no shell commands; it needs the csb MCP server. `csb create` registers it, and `csb mcp install` does it for existing setups.
+* The template `CLAUDE.md` is now the schema only (layout, page types, frontmatter, rules); the workflows moved into the skill.
+
+**MCP server:**
+
+* [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp) has 12 tools. Read: `list_brains`, `check_setup`, `search_pages`, `read_page`, `read_log`, `check_source`, `lint_wiki`. Write: `save_source`, `ingest_source`, `write_pages`, `save_conversation`, `create_brain`. snake_case names, output schemas, and errors as `{code, message, hint}`.
+* Every write checks paths, frontmatter, secrets and the page's `base_hash` before touching disk, appends its own log entry, adds index lines for new pages, commits only its files, and rolls back on failure. Writes to one brain are queued (`LOCKED` after 30 seconds), and the search index catches up in the background.
+* `--read-only` hides the write tools. Two prompts, `ingest` and `remember`, carry the workflows for clients without skills.
+* `csb mcp install` now also registers with Claude Desktop and Cursor.
+
+**CLI:**
+
+* New [`csb search`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search) across every brain, with keyword, semantic or hybrid mode, falling back to keyword without the models.
+* New [wiki commands](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki), CLI twins of the tools with the same JSON: `csb read`, `log`, `check-source`, `save-source`, `write-pages`, `ingest-source`, `save-conversation`. Each wraps a vault script (`pnpm page:read`, `pnpm pages:write`, …) that works without csb.
+* New [`csb rebuild`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild) deletes a brain's index and builds it again (replaces `/brain-rebuild`).
+* `csb ls --json` and `csb doctor --json`; doctor also warns when the search models aren't downloaded.
+* `csb create` takes `--yes`, `--remote github|cloudflare|none`, `--no-remote`, `--no-skills` and `--no-mcp`, so scripts and agents can create a brain without prompts.
+
+**Fixes:**
+
+* qmd's CLI could wipe a brain's search collections: it synced them from the global `~/.config/qmd/index.yml`, which doesn't list them. Each brain now keeps its collection config in `.qmd/index.yml` next to the index.
+* Global skills are installed as whole folders, so a skill's `references/` reach every agent.
+
 ## v1.4.0 — 2026-11-30
 
 Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
 
 **New skill:**
 
-* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
+* [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) saves the decisions, learnings, facts and open questions from the current agent conversation. Say "remember this" (or run `/brain-remember [what]`) in any project. The agent shows you what it found, and after you confirm, writes a `wiki/sources/conversation-YYYY-MM-DD-[slug].md` page, folds each item into related topic and entity pages, flags contradictions, logs a `remember` entry and commits the change on its own if the brain is a git repo. It never writes secrets. It is a global skill like `/brain-ingest`, and the vault's `CLAUDE.md` has a matching Remember Workflow.
 
 **Ingest:**
 
-* [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
+* [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain) skips sources it has already ingested. Each log entry now ends with a `source:` line holding the file's path and a short SHA-256. The same hash is skipped, a changed file is ingested as an update to its existing source page (logged as `reingest`), and "force" or "reingest" overrides the skip.
 * "Ingest everything new" checks every file in `raw-sources/`, lists the new and changed ones, and ingests each in turn.
 * A URL is saved to `raw-sources/articles/` before it is ingested, so the original survives if the page changes. Existing raw sources are never overwritten.
 * In a git vault each ingest is committed on its own (`ingest: Title`), so it is easy to review or `git revert`. Nothing is pushed.

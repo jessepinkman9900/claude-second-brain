@@ -44,19 +44,22 @@ csb ls
 ## Available commands
 
 * [`csb create [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/create): Create a new brain. Interactive unless you pass a name and flags. `csb <name>` is a shortcut.
-* [`csb ls`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls): List all registered brains. The default brain is marked with `*`.
+* [`csb ls [--json]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls): List all registered brains. The default brain is marked with `*`.
 * [`csb use <name>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/use): Set the default brain.
 * [`csb rm [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rm): Delete one or more brains, and optionally their remotes.
 * [`csb path [qmd|config|root]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/path): Print a path for the default (or named) brain.
 * [`csb qmd <qmd args…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/qmd): Run `qmd` against the default (or named) brain.
 * [`csb exec -- <cmd…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec): Run a command inside the default (or named) brain's directory.
-* [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
+* [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills): Install or update the second-brain skill for any agent (Claude Code, Codex, Cursor, Copilot, …).
 * [`csb git-token [<name>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/remotes/cloudflare-artifacts) brain.
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
+* [`csb rebuild [<name>…] [--yes]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild): Delete a brain's search index and build it again from scratch.
+* [`csb search <query…>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search): Search every brain, or one, with keyword, semantic or hybrid search.
+* [`csb read`, `log`, `check-source`, `save-source`, `write-pages`, `ingest-source`, `save-conversation`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki): CLI twins of the MCP tools, JSON in and out.
 * [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
-* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (search, read, remember) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
-* [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
+* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (12 tools: search, read, ingest, remember, lint, …) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code, Codex, Claude Desktop and Cursor.
+* [`csb doctor [--json]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
 

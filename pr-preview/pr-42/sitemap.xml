@@ -45,11 +45,19 @@
     <lastmod>2026-12-01</lastmod>
   </url>
   <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex</loc>
     <lastmod>2026-12-01</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rm</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search</loc>
     <lastmod>2026-12-01</lastmod>
   </url>
   <url>
@@ -62,6 +70,10 @@
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/use</loc>
+    <lastmod>2026-12-01</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki</loc>
     <lastmod>2026-12-01</lastmod>
   </url>
   <url>
@@ -105,27 +117,7 @@
     <lastmod>2026-12-01</lastmod>
   </url>
   <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-ingest</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-rebuild</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-refresh</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-search</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/lint</loc>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain</loc>
     <lastmod>2026-12-01</lastmod>
   </url>
 </urlset>
