@@ -1167,7 +1167,7 @@ function printHelp(topic = "top") {
       `  ${c("contradiction")}  info     open [!WARNING] Contradiction callout`,
       "",
       "Exits 0 with no errors, 1 when any target has errors, 2 on bad usage or a folder with no wiki/.",
-      `Runs ${c("pnpm lint:wiki")} in each vault (older vaults without it use the bundled script).`,
+      `Runs ${c("pnpm wiki:lint")} in each vault (older vaults without it use the bundled script).`,
       "",
       "Examples:",
       `  ${c("csb lint")}`,
@@ -1565,8 +1565,8 @@ function runVaultScript(pnpmCmd, dir, script, args = [], { capture = false, sile
   })
 }
 
-// `csb lint [targets] [--json]` → `pnpm lint:wiki [--json]` in each vault.
-// Vaults scaffolded before lint:wiki existed fall back to the script bundled
+// `csb lint [targets] [--json]` → `pnpm wiki:lint [--json]` in each vault
+// (`lint:wiki` in 1.x vaults). Vaults without either fall back to the script bundled
 // with this package, run with node.
 async function cmdLint(args) {
   const { targets, flags } = await pickTargets(args, { verb: "lint", flags: ["--json"] })
@@ -1574,9 +1574,10 @@ async function cmdLint(args) {
   const extra = json ? ["--json"] : []
   let pnpmCmd = null
   const run = (t, capture) => {
-    if (vaultHasScript(t.path, "lint:wiki")) {
+    const script = ["wiki:lint", "lint:wiki"].find(s => vaultHasScript(t.path, s))
+    if (script) {
       pnpmCmd ??= vaultPnpm()
-      return runVaultScript(pnpmCmd, t.path, "lint:wiki", extra, { capture })
+      return runVaultScript(pnpmCmd, t.path, script, extra, { capture })
     }
     const bundled = join(TEMPLATE, "scripts", "lint", "wiki-lint.js")
     return spawnSync(process.execPath, [bundled, "--vault", t.path, ...extra], {

@@ -116,7 +116,7 @@ test("remember files a conversation note, logs it and commits it", async () => {
     assert.match(index, /## Sources Ingested\n\n- \[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\] — Use OIDC for npm publish \(conversation\)\n\n## Topic Pages/)
     assert.doesNotMatch(index, /No sources ingested yet/)
     assert.match(readFileSync(join(vault, "wiki", "log.md"), "utf8"),
-      /## \[2026-12-01\] remember \| Use OIDC for npm publish\n\n\[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\] \| Pages touched: \[\[wiki\/index\]\], \[\[wiki\/kafka\]\]\nsource: conversation \| hash: -\n$/)
+      /## \[2026-12-01\] remember \| Use OIDC for npm publish\n\n\[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\] \| Pages touched: \[\[wiki\/sources\/conversation-2026-12-01-use-oidc-for-npm-publish\]\]\nsource: conversation \| hash: -\n$/)
     assert.equal(git("log", "-1", "--format=%s").stdout.trim(), "remember: Use OIDC for npm publish")
     assert.match(git("status", "--porcelain").stdout, /\?\? unrelated\.md/)
 
@@ -131,7 +131,7 @@ test("remember files a conversation note, logs it and commits it", async () => {
     assert.match(text(missing), /doesn't exist/)
     const empty = await client.callTool({ name: "remember", arguments: { subject: "x", abstract: "y", brain: "personal" } })
     assert.equal(empty.isError, true)
-    assert.match(text(empty), /nothing to remember/)
+    assert.match(text(empty), /nothing to remember/i)
   } finally {
     await client.close()
     rmSync(home, { recursive: true, force: true })

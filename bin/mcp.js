@@ -287,8 +287,10 @@ async function readPageTool({ path, brain }) {
 // Vaults scaffolded before it existed use the copy bundled with csb.
 async function rememberTool({ brain, ...note }) {
   const [b] = pickBrains(await loadBrains(), brain, { fallbackToDefault: true })
-  const own = join(b.path, "scripts", "remember", "remember.js")
-  const script = existsSync(own) ? own : join(__dirname, "..", "template", "scripts", "remember", "remember.js")
+  const own = join(b.path, "scripts", "conversation", "save.js")
+  const script = existsSync(own) ? own : join(__dirname, "..", "template", "scripts", "conversation", "save.js")
+  if (note.openQuestions) { note.open_questions = note.openQuestions; delete note.openQuestions }
+  for (const d of note.decisions || []) if (d.ruledOut) { d.ruled_out = d.ruledOut; delete d.ruledOut }
   const r = await new Promise(resolve => {
     const child = spawn(process.execPath, [script, "--vault", b.path, "--json"], { cwd: b.path, stdio: ["pipe", "pipe", "pipe"] })
     let stdout = "", stderr = ""
@@ -298,8 +300,10 @@ async function rememberTool({ brain, ...note }) {
     child.on("close", status => resolve({ status, stdout, stderr }))
     child.stdin.end(JSON.stringify(note))
   })
-  if (r.status !== 0) throw new Error((r.stderr || r.stdout).trim().replace(/^remember: /, "") || `remember exited ${r.status}`)
-  return { brain: b.name, ...JSON.parse(r.stdout) }
+  let out
+  try { out = JSON.parse(r.stdout) } catch { throw new Error((r.stderr || r.stdout).trim() || `exit ${r.status}`) }
+  if (out.error) throw new Error(`${out.error.code}: ${out.error.message}`)
+  return { brain: b.name, page: out.path, committed: Boolean(out.commit), ...out }
 }
 
 export async function callTool(name, args = {}) {
