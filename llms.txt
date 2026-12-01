@@ -45,4 +45,4 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 
 ## Optional
 
-- [Ship log](https://jessepinkman9900.github.io/claude-second-brain/ship-log.md): Release history for the claude-second-brain npm package and its agent skills, newest first.
+- [Changelog](https://jessepinkman9900.github.io/claude-second-brain/changelog.md): Release history for the claude-second-brain npm package (csb) and its agent skills, newest first, with grouped changes per version.
