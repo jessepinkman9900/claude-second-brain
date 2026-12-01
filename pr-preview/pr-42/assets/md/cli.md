@@ -55,7 +55,7 @@ csb ls
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 * [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
-* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local, read-only MCP server over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
+* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (search, read, remember) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.

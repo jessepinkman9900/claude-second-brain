@@ -21,7 +21,7 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb lint](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint.md): csb lint checks one or more brains, or any vault folder, for broken wikilinks, orphan pages, bad frontmatter and open contradictions, from any directory.
 - [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
 - [csb upgrade](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade.md): csb upgrade brings an existing claude-second-brain brain up to the installed release: schema, vault skills, qmd scripts, .gitignore and global skills, keeping your edits and notes.
-- [csb mcp](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp.md): csb mcp runs a local, read-only MCP server over all your brains, so Claude Code, Codex and other agents can search and read your wikis. Start, stop and check it like a systemctl service.
+- [csb mcp](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp.md): csb mcp runs a local MCP server over all your brains, so Claude Code, Codex and other agents can search, read and remember into your wikis. Start, stop and check it like a systemctl service.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
@@ -239,7 +239,7 @@ csb ls
 * [`csb lint [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 * [`csb reindex [<name>…] [--path <dir>]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
 * [`csb upgrade [<name>…]`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
-* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local, read-only MCP server over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
+* [`csb mcp <command>`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp): Run a local MCP server (search, read, remember) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code and Codex.
 * [`csb doctor`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
@@ -1062,11 +1062,21 @@ Exits 1 when a brain is skipped: its folder is missing, or a newer `csb` upgrade
 
 # csb mcp
 
-A local, read-only [MCP](https://modelcontextprotocol.io) server over every registered brain. Agents get three tools:
+A local [MCP](https://modelcontextprotocol.io) server over every registered brain. Agents get four tools:
 
 * `list_brains`: each brain's name, folder, whether it's the default, and whether its search index exists.
 * `search`: qmd search across every brain or one (`brain`). `mode` is `search` (keyword BM25, the default), `vsearch` (semantic) or `query` (hybrid with reranking, best and slowest). `collection` is `wiki` (default), `raw-sources` or `all`.
 * `read_page`: one markdown page, by vault-relative path (`wiki/kafka.md`) or wikilink (`[[wiki/kafka]]`). Paths outside the vault and dot folders (`.git`, `.env`, `.obsidian`) are refused.
+* `remember`: the one **write** tool (annotated `readOnlyHint: false`). It saves decisions, learnings, facts and open questions from the conversation, like [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember):
+
+  1. writes `wiki/sources/conversation-YYYY-MM-DD-<slug>.md` (never overwriting: `-2`, `-3` …),
+  2. adds it to the Sources section of `wiki/index.md`,
+  3. appends a `remember` entry to `wiki/log.md`,
+  4. if the brain is a git repo, commits only `wiki/` as `remember: <subject>`. It never pushes.
+
+  Pass existing pages it touches as `related` (they must exist). Input that looks like a secret (tokens, private keys, URLs with passwords) is refused. Unlike the skill, it doesn't rewrite those related pages; an agent with file access can fold the note into them afterwards. Agents are told to confirm what to save with you first.
+
+  The tool runs the vault's own `scripts/remember/remember.js` (`pnpm remember`, plain Node), falling back to the copy bundled with csb for brains created before it existed. [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade) adds it to older brains.
 
 Brains are read from `config.toml` on every call, so a brain you create while the server runs shows up right away.
 
@@ -1124,7 +1134,7 @@ For any other agent, add an MCP server named `csb` that runs `csb mcp serve` (st
 
 ## Security
 
-Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. All tools are read-only.
+Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. Every tool is read-only except `remember`, which only adds new files under `wiki/` and appends to `wiki/index.md` and `wiki/log.md`.
 
 ## Options
 
@@ -1672,6 +1682,8 @@ Save what you figured out in the current conversation.
 5. **Log** a `remember` entry in `wiki/log.md`, add the page to `wiki/index.md`, and, if the brain is a git repo, commit the change on its own (`remember: Subject`) so it is easy to review or `git revert`. It never pushes.
 
 It never writes secrets: keys, tokens and passwords are described, not copied.
+
+Agents that reach your brain only over MCP can use the `remember` tool of [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp). It runs steps 3 and 5 through the vault script `scripts/remember/remember.js` (`pnpm remember`), but doesn't rewrite the related pages (step 4).
 
 Example:
 

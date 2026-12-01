@@ -12,6 +12,8 @@ Save what you figured out in the current conversation.
 
 It never writes secrets: keys, tokens and passwords are described, not copied.
 
+Agents that reach your brain only over MCP can use the `remember` tool of [`csb mcp`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp). It runs steps 3 and 5 through the vault script `scripts/remember/remember.js` (`pnpm remember`), but doesn't rewrite the related pages (step 4).
+
 Example:
 
 ```

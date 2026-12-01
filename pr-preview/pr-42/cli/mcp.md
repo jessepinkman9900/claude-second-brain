@@ -1,10 +1,20 @@
 # csb mcp
 
-A local, read-only [MCP](https://modelcontextprotocol.io) server over every registered brain. Agents get three tools:
+A local [MCP](https://modelcontextprotocol.io) server over every registered brain. Agents get four tools:
 
 * `list_brains`: each brain's name, folder, whether it's the default, and whether its search index exists.
 * `search`: qmd search across every brain or one (`brain`). `mode` is `search` (keyword BM25, the default), `vsearch` (semantic) or `query` (hybrid with reranking, best and slowest). `collection` is `wiki` (default), `raw-sources` or `all`.
 * `read_page`: one markdown page, by vault-relative path (`wiki/kafka.md`) or wikilink (`[[wiki/kafka]]`). Paths outside the vault and dot folders (`.git`, `.env`, `.obsidian`) are refused.
+* `remember`: the one **write** tool (annotated `readOnlyHint: false`). It saves decisions, learnings, facts and open questions from the conversation, like [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/brain-remember):
+
+  1. writes `wiki/sources/conversation-YYYY-MM-DD-<slug>.md` (never overwriting: `-2`, `-3` …),
+  2. adds it to the Sources section of `wiki/index.md`,
+  3. appends a `remember` entry to `wiki/log.md`,
+  4. if the brain is a git repo, commits only `wiki/` as `remember: <subject>`. It never pushes.
+
+  Pass existing pages it touches as `related` (they must exist). Input that looks like a secret (tokens, private keys, URLs with passwords) is refused. Unlike the skill, it doesn't rewrite those related pages; an agent with file access can fold the note into them afterwards. Agents are told to confirm what to save with you first.
+
+  The tool runs the vault's own `scripts/remember/remember.js` (`pnpm remember`, plain Node), falling back to the copy bundled with csb for brains created before it existed. [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade) adds it to older brains.
 
 Brains are read from `config.toml` on every call, so a brain you create while the server runs shows up right away.
 
@@ -62,7 +72,7 @@ For any other agent, add an MCP server named `csb` that runs `csb mcp serve` (st
 
 ## Security
 
-Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. All tools are read-only.
+Local only, no auth. The HTTP server binds to `127.0.0.1` and refuses requests whose `Host` or `Origin` isn't `127.0.0.1`/`localhost`, so a web page can't reach it through DNS rebinding. Every tool is read-only except `remember`, which only adds new files under `wiki/` and appends to `wiki/index.md` and `wiki/log.md`.
 
 ## Options
 
