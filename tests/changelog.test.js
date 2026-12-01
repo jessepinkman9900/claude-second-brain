@@ -14,6 +14,7 @@ import {
 } from '../scripts/docs/changelog.js'
 
 const ROOT = new URL('../', import.meta.url)
+const escapeRegExp = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')
 
 describe('parseChangelog', () => {
   const md = [
@@ -86,7 +87,7 @@ describe('CHANGELOG.md', () => {
   it('links only docs pages that exist, in released sections', () => {
     const missing = []
     for (const r of released(releases, version)) {
-      for (const [, path] of r.body.matchAll(new RegExp(`\\]\\(${DOCS_URL.replace(/[.]/g, '\\.')}(/[^)#\\s]*)?`, 'g'))) {
+      for (const [, path] of r.body.matchAll(new RegExp(`\\]\\(${escapeRegExp(DOCS_URL)}(/[^)#\\s]*)?`, 'g'))) {
         const route = (path ?? '/').replace(/\/$/, '') || '/index'
         if (/\.(txt|md|xml)$/.test(route)) continue
         const page = new URL(`docs/pages${route}.mdx`, ROOT)
@@ -106,6 +107,6 @@ describe('CHANGELOG.md', () => {
   it('prints release notes for gh release create', () => {
     const out = execFileSync('node', ['scripts/docs/changelog.js', 'notes', `v${version}`], { cwd: ROOT, encoding: 'utf-8' })
     assert.ok(out.startsWith(releases.find((r) => r.version === version).body))
-    assert.match(out, new RegExp(`changelog#csb@${version.replace(/\./g, '\\.')}`))
+    assert.match(out, new RegExp(`changelog#csb@${escapeRegExp(version)}`))
   })
 })
