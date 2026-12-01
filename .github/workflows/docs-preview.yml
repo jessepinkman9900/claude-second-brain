@@ -11,7 +11,7 @@ on:
       - 'scripts/docs/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - '.github/actions/**'
+      - '.github/actions/vocs-preview/**'
       - '.github/workflows/docs-preview.yml'
 
 permissions:
@@ -27,10 +27,10 @@ jobs:
     name: Build and deploy PR preview
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      # Local action: installs, builds and verifies the docs, then publishes
+      # Builds, verifies and publishes to
       # https://<owner>.github.io/<repo>/pr-preview/pr-N/ (removed on close).
-      - name: Build and deploy preview
-        uses: ./.github/actions/docs-preview
+      - uses: ./.github/actions/vocs-preview
+        with:
+          verify-command: pnpm run docs:verify
