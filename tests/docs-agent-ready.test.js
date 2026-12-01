@@ -67,7 +67,7 @@ describe('formatLlmsIndex', () => {
     '- [Intro](/index.md): Home',
     '- [Getting Started](/getting-started.md): Install',
     '- [Page not found](/404.md): Missing page',
-    '- [Ship log](/ship-log.md): Releases',
+    '- [Changelog](/changelog.md): Releases',
   ].join('\n')
   const out = formatLlmsIndex(generated, SITE)
   const lines = out.split('\n')
@@ -86,9 +86,9 @@ describe('formatLlmsIndex', () => {
     assert.doesNotMatch(out, /404/)
   })
 
-  it('puts the ship log under Optional and links GitHub and npm', () => {
+  it('puts the changelog under Optional and links GitHub and npm', () => {
     const optional = out.slice(out.indexOf('## Optional'))
-    assert.match(optional, /\[Ship log\]/)
+    assert.match(optional, /\[Changelog\]/)
     assert.ok(out.includes(`](${REPO_URL})`))
     assert.ok(out.includes(`](${NPM_URL})`))
   })

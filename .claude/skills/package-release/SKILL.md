@@ -1,6 +1,6 @@
 ---
 name: package-release
-description: "Bump the claude-second-brain npm package version and open a release PR. Analyzes changes vs main, suggests a semver bump, updates package.json, commits, pushes, and opens the PR. Does NOT touch docs — for a full release including docs + ship log, use /release. Trigger phrases: /package-release, bump the npm version, bump the package version, open a package release PR."
+description: "Bump the claude-second-brain npm package version and open a release PR. Analyzes changes vs main, suggests a semver bump, updates package.json, commits, pushes, and opens the PR. Does NOT touch docs — for a full release including docs + changelog, use /release. Trigger phrases: /package-release, bump the npm version, bump the package version, open a package release PR."
 argument-hint: "Optional: patch | minor | major | exact version (e.g. 0.2.0). Leave blank for auto-suggestion."
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "Optional: patch | minor | major | exact version (e.g. 0.2.0). Le
 
 Bumps the npm package version and opens a release PR for `claude-second-brain`. Does **not** publish to npm directly — publishing happens automatically via GitHub Actions after the PR is merged.
 
-This skill only touches `package.json`. If you also want the docs ship log updated in the same PR, run `/release` instead — it orchestrates `/update-docs` and this skill together.
+This skill only touches `package.json`. If you also want the release notes updated in the same PR, run `/release` instead — it orchestrates `/update-docs` and this skill together.
 
 ## When to use
 
@@ -118,7 +118,7 @@ Push the current branch:
 git push origin HEAD
 ```
 
-Create a PR targeting `main`. Use the changelog from Step 2 in the body:
+Create a PR targeting `main`. Use the changelog from Step 2 in the body. The `## Release notes` section becomes the GitHub Release body on merge (and the docs /changelog entry), so use the notes from `/update-docs` if it ran, in its format; keep `##` headings out of the notes themselves:
 
 ```bash
 gh pr create \
@@ -130,14 +130,18 @@ gh pr create \
 
 [changelog from Step 2]
 
-### What happens after merge
+## Release notes
 
-1. GitHub Action creates tag `vX.Y.Z` and a GitHub Release with auto-generated notes
+[summary paragraph, then ### groups of bullets]
+
+## After merge
+
+1. GitHub Action creates tag `vX.Y.Z` and a GitHub Release whose notes are the "Release notes" section above (auto-generated notes if it is missing), then rebuilds the docs /changelog
 2. GitHub Action publishes `claude-second-brain@X.Y.Z` to npm automatically
 
-### Checklist
+## Checklist
 
-- [ ] Changelog accurately reflects all changes
+- [ ] Release notes accurately reflect all changes
 - [ ] `package.json` version is correct
 EOF
 )" \

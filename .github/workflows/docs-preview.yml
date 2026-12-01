@@ -51,6 +51,8 @@ jobs:
         run: pnpm run docs:build
         env:
           BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
+          # /changelog reads the GitHub Releases at build time.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify llms.txt, Markdown pages, metadata and 404
         if: github.event.action != 'closed'
