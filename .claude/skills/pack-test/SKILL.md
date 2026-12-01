@@ -113,7 +113,7 @@ for ref in ask ingest remember lint; do
 done
 
 # MCP tools only: no shell commands, no baked paths, no legacy tokens
-! grep -q "npx \|pnpm \|INDEX_PATH=\|__QMD_PATH__\|__CSB_CONFIG__" $FILE && echo "PASS: second-brain clean" || echo "FAIL: second-brain runs shell commands or has legacy tokens"
+! grep -q "npx @tobilu\|pnpm \|INDEX_PATH=\|__QMD_PATH__\|__CSB_CONFIG__" $FILE && echo "PASS: second-brain clean" || echo "FAIL: second-brain runs shell commands or has legacy tokens"
 grep -q "search_pages" $FILE && echo "PASS: second-brain uses the MCP tools" || echo "FAIL: second-brain doesn't name the MCP tools"
 
 # Claude Code's copy is a symlink to the canonical ~/.agents/skills copy

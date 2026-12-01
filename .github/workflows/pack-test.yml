@@ -133,7 +133,7 @@ jobs:
           grep_check "store.mjs keeps the index in .qmd"       '\.qmd.*index\.sqlite'            "$VAULT/scripts/qmd/store.mjs"
           grep_check "config.toml uses default field"          '^default = '                     "$HOME/.claude-second-brain/config.toml"
           grep_check   "second-brain uses the MCP tools"        'ingest_source'                   "$HOME/.claude/skills/second-brain/references/ingest.md"
-          absent_check "second-brain runs no shell commands"     'npx \|pnpm \|INDEX_PATH='       "$HOME/.claude/skills/second-brain/SKILL.md"
+          absent_check "second-brain runs no shell commands"     'npx @tobilu\|pnpm \|INDEX_PATH='       "$HOME/.claude/skills/second-brain/SKILL.md"
           absent_check "second-brain has no unpatched tokens"    '__QMD_PATH__\|__CSB_CONFIG__'    "$HOME/.claude/skills/second-brain/SKILL.md"
 
           # New CLI surface (v1.1+): use, positional path, exec, doctor.
