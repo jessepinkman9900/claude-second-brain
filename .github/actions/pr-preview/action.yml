@@ -1,0 +1,60 @@
+name: PR preview
+description: >
+  Publish a built static site to a GitHub Pages branch under
+  <umbrella-dir>/pr-<N>/ for each pull request, remove it when the PR closes,
+  and keep one PR comment with the preview link. Uses only git and gh.
+  Needs a checkout that can push (actions/checkout) and the job permissions
+  `contents: write` and `pull-requests: write`.
+
+inputs:
+  source-dir:
+    description: Directory with the built site to publish. Required to deploy.
+    required: false
+    default: ''
+  preview-branch:
+    description: Branch that GitHub Pages serves from.
+    required: false
+    default: gh-pages
+  umbrella-dir:
+    description: Folder on the preview branch that holds every PR's preview.
+    required: false
+    default: pr-preview
+  action:
+    description: >
+      deploy, remove, or auto. auto removes the preview when the pull_request
+      event is `closed` and deploys it otherwise.
+    required: false
+    default: auto
+  comment:
+    description: Post and update a sticky PR comment with the preview link.
+    required: false
+    default: 'true'
+  token:
+    description: Token used for the PR comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  preview-url:
+    description: URL the preview is served at.
+    value: ${{ steps.run.outputs.preview-url }}
+  deployment-action:
+    description: What ran, deploy or remove.
+    value: ${{ steps.run.outputs.deployment-action }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/pr-preview.sh"'
+      env:
+        ACTION: ${{ inputs.action }}
+        SOURCE_DIR: ${{ inputs.source-dir }}
+        PREVIEW_BRANCH: ${{ inputs.preview-branch }}
+        UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
+        COMMENT: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        EVENT_ACTION: ${{ github.event.action }}

@@ -1,30 +1,49 @@
 #!/usr/bin/env bash
-# Publish or remove a docs preview for a pull request on the gh-pages branch,
-# and keep one sticky comment on the PR that links to it.
+# Implementation of the pr-preview action (see action.yml next to this file).
+# Publishes SOURCE_DIR to PREVIEW_BRANCH under UMBRELLA_DIR/pr-<N>/, or removes
+# that folder, then keeps one sticky PR comment linking to the preview.
 #
-#   scripts/docs/pr-preview.sh deploy <pr-number> [source-dir]
-#   scripts/docs/pr-preview.sh remove <pr-number>
+# Inputs come from the environment (action.yml sets them):
+#   ACTION          deploy | remove | auto (auto: remove when the PR is closed)
+#   PR_NUMBER       pull request number
+#   SOURCE_DIR      built site to publish (deploy only)
+#   PREVIEW_BRANCH  branch GitHub Pages serves from, e.g. gh-pages
+#   UMBRELLA_DIR    folder that holds all previews, e.g. pr-preview
+#   COMMENT         true to post/update the PR comment
+#   PR_HEAD_SHA, EVENT_ACTION, GH_TOKEN, GITHUB_REPOSITORY, GITHUB_OUTPUT
 #
-# The preview lives at pr-preview/pr-<N>/ on gh-pages, served at
-# https://<owner>.github.io/<repo>/pr-preview/pr-<N>/. Run it from a checkout
-# whose `origin` can be pushed to (actions/checkout does this). The PR comment
-# is posted with `gh api` when GH_TOKEN and GITHUB_REPOSITORY are set.
-#
-# Written for this repo to replace rossjrw/pr-preview-action; no code from it.
+# Run it from a checkout whose `origin` can be pushed to (actions/checkout
+# does this). Written for this repo to replace rossjrw/pr-preview-action;
+# no code is copied from it.
 set -euo pipefail
 
-action=${1:?usage: pr-preview.sh deploy|remove <pr-number> [source-dir]}
-pr=${2:?usage: pr-preview.sh deploy|remove <pr-number> [source-dir]}
-src=${3:-docs/dist/public}
+action=${ACTION:-auto}
+pr=${PR_NUMBER:?PR_NUMBER is required}
+src=${SOURCE_DIR:-}
 branch=${PREVIEW_BRANCH:-gh-pages}
-dir="pr-preview/pr-$pr"
+umbrella=${UMBRELLA_DIR:-pr-preview}
+umbrella=${umbrella%/}
+dir="$umbrella/pr-$pr"
+sha=${PR_HEAD_SHA:-$(git rev-parse HEAD)}
 
+if [ "$action" = auto ]; then
+  if [ "${EVENT_ACTION:-}" = closed ]; then action=remove; else action=deploy; fi
+fi
 case "$action" in
-  deploy) [ -d "$src" ] || { echo "pr-preview: $src does not exist" >&2; exit 1; } ;;
+  deploy)
+    [ -n "$src" ] && [ -d "$src" ] || { echo "pr-preview: source-dir '$src' does not exist" >&2; exit 1; }
+    src=$(cd "$src" && pwd) ;;
   remove) ;;
-  *) echo "pr-preview: unknown action '$action' (want deploy or remove)" >&2; exit 2 ;;
+  *) echo "pr-preview: unknown action '$action' (want deploy, remove or auto)" >&2; exit 2 ;;
 esac
-src=$(cd "$src" 2>/dev/null && pwd || true)
+
+repo_full=${GITHUB_REPOSITORY:-owner/repo}
+owner=${repo_full%%/*}
+repo=${repo_full#*/}
+url="https://$owner.github.io/$repo/$dir/"
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  { echo "deployment-action=$action"; echo "preview-url=$url"; } >> "$GITHUB_OUTPUT"
+fi
 
 # Work on gh-pages in a throwaway worktree so the PR checkout stays untouched.
 work=$(mktemp -d)
@@ -42,7 +61,6 @@ git -C "$work" add --all .
 if git -C "$work" diff --cached --quiet; then
   echo "pr-preview: $dir is already up to date on $branch"
 else
-  sha=${PR_HEAD_SHA:-$(git rev-parse HEAD)}
   if [ "$action" = deploy ]; then msg="Deploy preview for PR #$pr from ${sha:0:7}"; else msg="Remove preview for PR #$pr"; fi
   git -C "$work" \
     -c user.name="github-actions[bot]" \
@@ -62,24 +80,20 @@ else
 fi
 
 # Sticky PR comment: find ours by its marker, then edit it or post a new one.
-if [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
+if [ "${COMMENT:-true}" != true ] || [ -z "${GH_TOKEN:-}" ] || [ -z "${GITHUB_REPOSITORY:-}" ]; then
   exit 0
 fi
-owner=${GITHUB_REPOSITORY%%/*}
-repo=${GITHUB_REPOSITORY#*/}
-url="https://$owner.github.io/$repo/$dir/"
-marker='<!-- docs-pr-preview -->'
+marker="<!-- pr-preview:$umbrella -->"
 now=$(date -u '+%Y-%m-%d %H:%M UTC')
 if [ "$action" = deploy ]; then
   body="$marker
-**Docs preview:** $url
+**Preview:** $url
 
-Built from ${PR_HEAD_SHA:-$(git rev-parse HEAD)} at $now. It updates on every push to this PR."
+Built from $sha at $now. It updates on every push to this PR."
 else
   body="$marker
-**Docs preview removed** because this PR was closed ($now)."
+**Preview removed** because this PR was closed ($now)."
 fi
-
 comment_id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$pr/comments?per_page=100" \
   --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
 if [ -n "$comment_id" ]; then
