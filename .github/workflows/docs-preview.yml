@@ -60,10 +60,19 @@ jobs:
         env:
           BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
 
+      # Publishes to gh-pages under pr-preview/pr-N/ (or removes it on close)
+      # and keeps one PR comment with the link. See the script for details.
       - name: Deploy preview
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          source-dir: docs/dist/public
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: auto
+        if: github.event.action != 'closed'
+        run: scripts/docs/pr-preview.sh deploy "$PR_NUMBER" docs/dist/public
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove preview
+        if: github.event.action == 'closed'
+        run: scripts/docs/pr-preview.sh remove "$PR_NUMBER"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
