@@ -357,7 +357,9 @@ test("install and uninstall register csb with Claude Code, Codex, Claude Desktop
     assert.match(readFileSync(join(home, "claude.log"), "utf8"), /mcp remove --scope user csb\n$/)
 
     // Claude Desktop and Cursor: JSON configs, other servers kept, absolute paths for the apps.
-    const desktop = join(home, ".config", "Claude", "claude_desktop_config.json")
+    const desktop = process.platform === "darwin"
+      ? join(home, "Library", "Application Support", "Claude", "claude_desktop_config.json")
+      : join(home, ".config", "Claude", "claude_desktop_config.json")
     mkdirSync(dirname(desktop), { recursive: true })
     writeFileSync(desktop, JSON.stringify({ mcpServers: { other: { command: "x" } }, theme: "dark" }))
     r = csb(e, "mcp", "install", "--agent", "claude-desktop,cursor", "--read-only")

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -23,7 +23,7 @@ function makeVault(dir) {
 }
 
 describe('csb CLI twins', () => {
-  const home = mkdtempSync(join(tmpdir(), 'csb-twins-'))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'csb-twins-')))
   after(() => rmSync(home, { recursive: true, force: true }))
   const root = join(home, '.claude-second-brain')
   const vault = join(root, 'work')

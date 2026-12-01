@@ -2,7 +2,7 @@
 // runner every script uses (--vault, --json, --input, --help).
 // Plain Node 22, no dependencies.
 import { createHash } from "node:crypto"
-import { readFileSync } from "node:fs"
+import { readFileSync, realpathSync } from "node:fs"
 import { dirname, join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 
@@ -40,7 +40,11 @@ export const oneLine = s => String(s ?? "").replace(/\s+/g, " ").trim()
 // The vault a script belongs to: two levels up from scripts/<area>/<file>.js.
 export const vaultOf = metaUrl => resolve(dirname(fileURLToPath(metaUrl)), "../..")
 
-export const isMain = metaUrl => Boolean(process.argv[1]) && resolve(fileURLToPath(metaUrl)) === resolve(process.argv[1])
+// Compare real paths: Node resolves symlinks in import.meta.url but not in
+// argv[1], so a vault under a symlinked dir (macOS /var -> /private/var, a
+// symlinked home) would otherwise look like an import and silently do nothing.
+const real = p => { try { return realpathSync(p) } catch { return resolve(p) } }
+export const isMain = metaUrl => Boolean(process.argv[1]) && real(fileURLToPath(metaUrl)) === real(process.argv[1])
 
 /**
  * Run a script's main. `spec`:

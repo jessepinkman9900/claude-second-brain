@@ -1,7 +1,7 @@
 // `csb lint`: runs the wiki lint on registered brains or any vault folder.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -15,7 +15,7 @@ function makeVault(dir, broken) {
 }
 
 describe('csb lint', () => {
-  const home = mkdtempSync(join(tmpdir(), 'csb-lint-cli-'))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'csb-lint-cli-')))
   after(() => rmSync(home, { recursive: true, force: true }))
   const root = join(home, '.claude-second-brain')
   const clean = join(root, 'clean')

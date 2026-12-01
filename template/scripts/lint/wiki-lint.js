@@ -20,7 +20,7 @@
  * Exits 1 when there are errors, 0 otherwise (warnings and info don't fail).
  */
 
-import { existsSync, readFileSync, statSync } from "node:fs"
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
 import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { extractLinks, frontmatterProblems, linkResolver, PAGE_TYPES } from "../lib/frontmatter.js"
@@ -173,4 +173,6 @@ function main(argv) {
   return report.summary.errors ? 1 : 0
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2))
+// Real paths on both sides: argv[1] keeps symlinks (macOS /var -> /private/var), import.meta.url doesn't.
+const real = p => { try { return realpathSync(p) } catch { return p } }
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) process.exitCode = main(process.argv.slice(2))
