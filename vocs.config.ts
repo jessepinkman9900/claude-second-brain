@@ -11,7 +11,7 @@ import {
   makeHead,
   siteUrl,
 } from './scripts/docs/agent-ready.js'
-import { vocsReleases } from './scripts/docs/changelog.js'
+import { fetchReleases } from './scripts/docs/changelog.js'
 
 const basePath = process.env.BASE_PATH ?? '/'
 // Absolute URL of this build, e.g. https://jessepinkman9900.github.io/claude-second-brain
@@ -59,12 +59,11 @@ export default defineConfig({
       }),
     },
   },
-  // Release notes for /changelog (`::changelog`), read from CHANGELOG.md at
-  // build time. Versions above package.json's stay hidden until released.
+  // /changelog (`::changelog`) shows the GitHub Releases, read at build time.
   changelog: {
     type: 'custom',
     async fetch({ limit } = {}) {
-      return vocsReleases({ site, limit, root })
+      return fetchReleases({ site, limit })
     },
   },
   iconUrl: '/favicon.svg',

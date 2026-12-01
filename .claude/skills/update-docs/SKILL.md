@@ -29,7 +29,7 @@ cat package.json | grep '"version"'
 ```
 
 Also read:
-- `CHANGELOG.md` (repo root) — to find the latest documented version. The docs `/changelog` page and the GitHub Release notes are both generated from it, so never edit `docs/pages/changelog.mdx` for a release.
+- The latest GitHub Release (`gh api repos/jessepinkman9900/claude-second-brain/releases/latest --jq '.tag_name,.body'`) — release notes live only in GitHub Releases, and the docs `/changelog` page reads them, so never edit `docs/pages/changelog.mdx` for a release.
 - `docs/pages/getting-started.mdx` — to check if CLI prompts/options are current
 - `vocs.config.ts` — to see what pages exist in the sidebar
 
@@ -58,15 +58,15 @@ Also check `getting-started.mdx` for accuracy:
 
 ### Step 3 — Identify missing changelog entries
 
-Read `CHANGELOG.md` and find the latest version recorded.
+Find the latest GitHub Release tag (see Step 1).
 
-Compare against `package.json` version. If the current version is higher than the latest changelog entry, it is missing.
+Compare against `package.json` version. If the current version is higher than the latest release, its release notes still need writing.
 
 Also check: does each existing entry accurately reflect what actually shipped? Look at the commits grouped by version tag (`git log --oneline --decorate`) and flag any entries that are incomplete or say "maintenance release only" when they contain real changes.
 
 List each gap as:
 ```
-MISSING: changelog entry for X.Y.Z
+MISSING: release notes for X.Y.Z
 INCOMPLETE: vX.Y.Z entry — missing: <what's not captured>
 ```
 
@@ -102,11 +102,11 @@ For each approved item:
 - If the page exists: use Edit to add or update the relevant section.
 - If a new page is needed: create it under `docs/pages/` and add it to the sidebar in `vocs.config.ts`.
 
-**Changelog additions:**
-- Edit `CHANGELOG.md` at the repo root.
-- Insert new entries at the top (newest first), following the existing format (`scripts/docs/changelog.js` parses it and `pnpm test` checks it):
+**Release notes:**
+- Do not write them to a file. Draft them and hand them to `/package-release` (or show them to the user), which puts them in the release PR's description under a `## Release notes` heading. On merge, `release-publish.yml` uses that section as the GitHub Release body, and the docs `/changelog` page shows it.
+- Format:
   ```markdown
-  ## X.Y.Z - YYYY-MM-DD
+  ## Release notes
 
   One-paragraph summary of the release.
 
@@ -116,9 +116,8 @@ For each approved item:
   ### Fixes
   - ...
   ```
-- Use today's date for unreleased versions that are being prepared. A section above `package.json`'s version stays off the docs site until the version bump lands, so it is safe to write it before `/package-release`.
-- Link docs pages with full `https://jessepinkman9900.github.io/claude-second-brain/...` URLs (the site rewrites them for its base path). Every linked docs page must exist once the version is released; the test checks.
-- Skip empty groups.
+- Link docs pages with full `https://jessepinkman9900.github.io/claude-second-brain/...` URLs (the site rewrites them for its base path), and only to pages that exist once the release merges.
+- Skip empty groups. No `##` headings inside the notes: the next `##` ends the section.
 
 ---
 
@@ -131,4 +130,4 @@ Tell the user what was changed:
 ## What can go wrong
 
 - **No commits vs main** — if on main with nothing ahead, Step 1 returns empty; report "nothing to document" and stop.
-- **Version already in the changelog** — if the current version matches the latest changelog entry and no gaps were found, report "docs appear up to date" and stop.
+- **Version already released** — if the current version matches the latest GitHub Release and no gaps were found, report "docs appear up to date" and stop.

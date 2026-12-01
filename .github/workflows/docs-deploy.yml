@@ -14,7 +14,6 @@ on:
       - 'public/**'
       - 'scripts/docs/**'
       - 'package.json'
-      - 'CHANGELOG.md'
       - 'pnpm-lock.yaml'
       - '.github/workflows/docs-deploy.yml'
   workflow_dispatch:
@@ -52,6 +51,8 @@ jobs:
         run: pnpm run docs:build
         env:
           BASE_PATH: /claude-second-brain
+          # /changelog reads the GitHub Releases at build time.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Verify llms.txt, Markdown pages, metadata and 404
         run: pnpm run docs:verify
