@@ -1,16 +1,15 @@
 # Written for this repo to replace rossjrw/pr-preview-action; no code is copied from it.
+# The logic lives in pr-preview.mjs (tested by tests/pr-preview.test.js).
 name: PR preview
 description: >
-  Publish a built static site to a GitHub Pages branch under
-  <umbrella-dir>/pr-<N>/ for each pull request, remove it when the PR closes,
-  and keep one PR comment with the preview link. Deploys with git and
-  comments with actions/github-script.
-  Needs a checkout that can push (actions/checkout) and the job permissions
+  Publish a static site to <preview-branch>/<umbrella-dir>/pr-<N>/ for each PR,
+  remove it when the PR closes, and maintain one sticky PR comment. Needs a
+  checkout that can push (actions/checkout) and the job permissions
   `contents: write` and `pull-requests: write`.
 
 inputs:
   source-dir:
-    description: Directory with the built site to publish. Required to deploy.
+    description: Directory with the built site to publish (required for deploy).
     required: false
     default: ''
   preview-branch:
@@ -18,13 +17,11 @@ inputs:
     required: false
     default: gh-pages
   umbrella-dir:
-    description: Folder on the preview branch that holds every PR's preview.
+    description: Folder on the preview branch holding PR previews.
     required: false
     default: pr-preview
   action:
-    description: >
-      deploy, remove, or auto. auto removes the preview when the pull_request
-      event is `closed` and deploys it otherwise.
+    description: deploy, remove, or auto (removes on pull_request closed).
     required: false
     default: auto
   comment:
@@ -32,7 +29,9 @@ inputs:
     required: false
     default: 'true'
   token:
-    description: Token used for the PR comment (needs pull-requests write).
+    description: >
+      GitHub token for the PR comment (needs pull-requests write). The push to
+      the preview branch uses the checkout's credentials.
     required: false
     default: ${{ github.token }}
 
@@ -47,111 +46,17 @@ outputs:
 runs:
   using: composite
   steps:
-    # Publish SOURCE_DIR to PREVIEW_BRANCH under UMBRELLA_DIR/pr-<N>/, or
-    # remove that folder. Needs a checkout whose origin can be pushed to.
     - id: run
-      name: Deploy or remove preview
+      name: Deploy or remove PR preview
       shell: bash
-      run: |
-        set -euo pipefail
-
-        action=${ACTION:-auto}
-        pr=${PR_NUMBER:?PR_NUMBER is required}
-        src=${SOURCE_DIR:-}
-        branch=${PREVIEW_BRANCH:-gh-pages}
-        umbrella=${UMBRELLA_DIR:-pr-preview}
-        umbrella=${umbrella%/}
-        dir="$umbrella/pr-$pr"
-        sha=${PR_HEAD_SHA:-$(git rev-parse HEAD)}
-
-        if [ "$action" = auto ]; then
-          if [ "${EVENT_ACTION:-}" = closed ]; then action=remove; else action=deploy; fi
-        fi
-        case "$action" in
-          deploy)
-            [ -n "$src" ] && [ -d "$src" ] || { echo "pr-preview: source-dir '$src' does not exist" >&2; exit 1; }
-            src=$(cd "$src" && pwd) ;;
-          remove) ;;
-          *) echo "pr-preview: unknown action '$action' (want deploy, remove or auto)" >&2; exit 2 ;;
-        esac
-
-        repo_full=${GITHUB_REPOSITORY:-owner/repo}
-        owner=${repo_full%%/*}
-        repo=${repo_full#*/}
-        url="https://$owner.github.io/$repo/$dir/"
-        if [ -n "${GITHUB_OUTPUT:-}" ]; then
-          { echo "deployment-action=$action"; echo "preview-url=$url"; } >> "$GITHUB_OUTPUT"
-        fi
-
-        # Work on gh-pages in a throwaway worktree so the PR checkout stays untouched.
-        work=$(mktemp -d)
-        trap 'git worktree remove --force "$work" >/dev/null 2>&1 || rm -rf "$work"' EXIT
-        git fetch --quiet --depth=1 origin "$branch"
-        git worktree add --quiet --detach "$work" FETCH_HEAD
-
-        rm -rf "${work:?}/$dir"
-        if [ "$action" = deploy ]; then
-          mkdir -p "$work/$dir"
-          cp -R "$src/." "$work/$dir/"
-        fi
-
-        git -C "$work" add --all .
-        if git -C "$work" diff --cached --quiet; then
-          echo "pr-preview: $dir is already up to date on $branch"
-        else
-          if [ "$action" = deploy ]; then msg="Deploy preview for PR #$pr from ${sha:0:7}"; else msg="Remove preview for PR #$pr"; fi
-          git -C "$work" \
-            -c user.name="github-actions[bot]" \
-            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-            commit --quiet -m "$msg"
-
-          # The main docs deploy and other PR previews push to the same branch. They
-          # touch other folders, so rebasing onto the new tip and retrying is safe.
-          for attempt in 1 2 3 4 5; do
-            if git -C "$work" push --quiet origin "HEAD:refs/heads/$branch"; then break; fi
-            [ "$attempt" = 5 ] && { echo "pr-preview: push to $branch failed" >&2; exit 1; }
-            sleep $((attempt * 2))
-            git -C "$work" fetch --quiet origin "$branch"
-            git -C "$work" rebase --quiet FETCH_HEAD
-          done
-          echo "pr-preview: $msg"
-        fi
+      run: node "$GITHUB_ACTION_PATH/pr-preview.mjs"
       env:
-        ACTION: ${{ inputs.action }}
-        SOURCE_DIR: ${{ inputs.source-dir }}
-        PREVIEW_BRANCH: ${{ inputs.preview-branch }}
-        UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
+        INPUT_ACTION: ${{ inputs.action }}
+        INPUT_SOURCE_DIR: ${{ inputs.source-dir }}
+        INPUT_PREVIEW_BRANCH: ${{ inputs.preview-branch }}
+        INPUT_UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        GITHUB_TOKEN: ${{ inputs.token }}
         PR_NUMBER: ${{ github.event.pull_request.number }}
         PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         EVENT_ACTION: ${{ github.event.action }}
-
-    # One sticky comment per PR, found by a hidden marker: posted on the first
-    # deploy, edited on later deploys and when the preview is removed.
-    - name: Update PR comment
-      if: inputs.comment == 'true'
-      uses: actions/github-script@v7
-      env:
-        DEPLOYMENT_ACTION: ${{ steps.run.outputs.deployment-action }}
-        PREVIEW_URL: ${{ steps.run.outputs.preview-url }}
-        UMBRELLA_DIR: ${{ inputs.umbrella-dir }}
-        PR_NUMBER: ${{ github.event.pull_request.number }}
-        PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-      with:
-        github-token: ${{ inputs.token }}
-        script: |
-          const { DEPLOYMENT_ACTION: action, PREVIEW_URL: url, PR_HEAD_SHA: sha } = process.env
-          const issue_number = Number(process.env.PR_NUMBER)
-          const marker = `<!-- pr-preview:${process.env.UMBRELLA_DIR.replace(/\/+$/, '')} -->`
-          const now = new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC'
-          const body = action === 'deploy'
-            ? `${marker}\n**Preview:** ${url}\n\nBuilt from ${sha} at ${now}. It updates on every push to this PR.`
-            : `${marker}\n**Preview removed** because this PR was closed (${now}).`
-
-          const { owner, repo } = context.repo
-          const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number, per_page: 100 })
-          const existing = comments.find(c => c.body?.startsWith(marker))
-          if (existing) {
-            await github.rest.issues.updateComment({ owner, repo, comment_id: existing.id, body })
-          } else if (action === 'deploy') {
-            await github.rest.issues.createComment({ owner, repo, issue_number, body })
-          }
