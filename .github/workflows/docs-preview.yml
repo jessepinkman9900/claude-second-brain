@@ -16,6 +16,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  deployments: write
 
 concurrency:
   group: docs-preview-${{ github.event.pull_request.number }}
@@ -26,44 +27,11 @@ jobs:
     name: Build and deploy PR preview
     runs-on: ubuntu-24.04
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Set up pnpm
-        if: github.event.action != 'closed'
-        uses: pnpm/action-setup@v4
+      # https://github.com/marketplace/actions/vocs-pr-preview, pinned to v2.1.0.
+      # Builds, verifies and publishes to
+      # https://<owner>.github.io/<repo>/pr-preview/pr-N/ (removed on close).
+      - uses: saikotaa/vocs-preview@6956c9b41272ca8b5d59864d063d6cae51d77013 # v2.1.0
         with:
-          version: 10.8.0
-
-      - name: Set up Node.js
-        if: github.event.action != 'closed'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        if: github.event.action != 'closed'
-        run: pnpm install --frozen-lockfile
-
-      - name: Build docs
-        if: github.event.action != 'closed'
-        run: pnpm run docs:build
-        env:
-          BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
-          # /changelog reads the GitHub Releases at build time.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify llms.txt, Markdown pages, metadata and 404
-        if: github.event.action != 'closed'
-        run: pnpm run docs:verify
-        env:
-          BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
-
-      - name: Deploy preview
-        uses: rossjrw/pr-preview-action@v1
-        with:
-          source-dir: docs/dist/public
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: auto
+          verify-command: pnpm run docs:verify
