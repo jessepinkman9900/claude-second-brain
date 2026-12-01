@@ -35,8 +35,8 @@ try {
 
   console.log("Generating embeddings...")
   await store.embed({
-    onProgress: ({ current, total, collection }: any) => {
-      process.stdout.write(`\r  [${collection}] ${current}/${total}`.padEnd(60))
+    onProgress: ({ chunksEmbedded, totalChunks }: any) => {
+      process.stdout.write(`\r  chunks ${chunksEmbedded}/${totalChunks}`.padEnd(60))
     },
   })
   await store.close?.()
