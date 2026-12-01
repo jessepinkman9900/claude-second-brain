@@ -65,8 +65,8 @@ export function formatLlmsIndex(index, site) {
   const lines = index.split('\n')
   const links = lines
     .filter((line) => line.startsWith('- ['))
-    .filter((line) => !/\]\([^)]*\/404\.md\)/.test(line))
-  const optionalRoutes = ['/ship-log.md']
+    .filter((line) => !/\]\([^)]*\/(404|ship-log)\.md\)/.test(line))
+  const optionalRoutes = ['/changelog.md']
   const isOptional = (line) => optionalRoutes.some((r) => line.includes(`](${r})`))
 
   const docs = links.filter((line) => !isOptional(line))
@@ -155,5 +155,6 @@ return tags;`,
 
 /** Routes that should not be listed in sitemap.xml. */
 export function includeInSitemap(path) {
-  return path !== '/404'
+  // /ship-log only points to /changelog now.
+  return path !== '/404' && path !== '/ship-log'
 }

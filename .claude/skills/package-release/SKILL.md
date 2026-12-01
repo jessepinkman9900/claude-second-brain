@@ -1,6 +1,6 @@
 ---
 name: package-release
-description: "Bump the claude-second-brain npm package version and open a release PR. Analyzes changes vs main, suggests a semver bump, updates package.json, commits, pushes, and opens the PR. Does NOT touch docs — for a full release including docs + ship log, use /release. Trigger phrases: /package-release, bump the npm version, bump the package version, open a package release PR."
+description: "Bump the claude-second-brain npm package version and open a release PR. Analyzes changes vs main, suggests a semver bump, updates package.json, commits, pushes, and opens the PR. Does NOT touch docs — for a full release including docs + changelog, use /release. Trigger phrases: /package-release, bump the npm version, bump the package version, open a package release PR."
 argument-hint: "Optional: patch | minor | major | exact version (e.g. 0.2.0). Leave blank for auto-suggestion."
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "Optional: patch | minor | major | exact version (e.g. 0.2.0). Le
 
 Bumps the npm package version and opens a release PR for `claude-second-brain`. Does **not** publish to npm directly — publishing happens automatically via GitHub Actions after the PR is merged.
 
-This skill only touches `package.json`. If you also want the docs ship log updated in the same PR, run `/release` instead — it orchestrates `/update-docs` and this skill together.
+This skill only touches `package.json`. If you also want the docs changelog (`CHANGELOG.md`) updated in the same PR, run `/release` instead — it orchestrates `/update-docs` and this skill together.
 
 ## When to use
 

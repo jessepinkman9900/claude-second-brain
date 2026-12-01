@@ -1,11 +1,11 @@
 ---
 name: update-docs
-description: "Audit docs/ for missing coverage of recently shipped features and missing ship log entries. Reviews changes vs main, identifies gaps, proposes updates, waits for user approval, then applies them. Trigger phrases: /update-docs, update the docs, sync the docs, docs are out of date."
+description: "Audit docs/ for missing coverage of recently shipped features and missing changelog entries. Reviews changes vs main, identifies gaps, proposes updates, waits for user approval, then applies them. Trigger phrases: /update-docs, update the docs, sync the docs, docs are out of date."
 ---
 
 # /update-docs
 
-Audits the docs site for two things: features that shipped but aren't documented yet, and ship log versions that are missing or incomplete. Proposes all changes and waits for user approval before writing anything.
+Audits the docs site for two things: features that shipped but aren't documented yet, and changelog versions that are missing or incomplete. Proposes all changes and waits for user approval before writing anything.
 
 ## Steps
 
@@ -29,7 +29,7 @@ cat package.json | grep '"version"'
 ```
 
 Also read:
-- `docs/pages/ship-log.mdx` — to find the latest documented version
+- `CHANGELOG.md` (repo root) — to find the latest documented version. The docs `/changelog` page and the GitHub Release notes are both generated from it, so never edit `docs/pages/changelog.mdx` for a release.
 - `docs/pages/getting-started.mdx` — to check if CLI prompts/options are current
 - `vocs.config.ts` — to see what pages exist in the sidebar
 
@@ -56,17 +56,17 @@ Also check `getting-started.mdx` for accuracy:
 
 ---
 
-### Step 3 — Identify missing ship log entries
+### Step 3 — Identify missing changelog entries
 
-Read `docs/pages/ship-log.mdx` and find the latest version recorded.
+Read `CHANGELOG.md` and find the latest version recorded.
 
-Compare against `package.json` version. If the current version is higher than the latest ship log entry, it is missing.
+Compare against `package.json` version. If the current version is higher than the latest changelog entry, it is missing.
 
 Also check: does each existing entry accurately reflect what actually shipped? Look at the commits grouped by version tag (`git log --oneline --decorate`) and flag any entries that are incomplete or say "maintenance release only" when they contain real changes.
 
 List each gap as:
 ```
-MISSING: ship log entry for vX.Y.Z
+MISSING: changelog entry for X.Y.Z
 INCOMPLETE: vX.Y.Z entry — missing: <what's not captured>
 ```
 
@@ -102,20 +102,23 @@ For each approved item:
 - If the page exists: use Edit to add or update the relevant section.
 - If a new page is needed: create it under `docs/pages/` and add it to the sidebar in `vocs.config.ts`.
 
-**Ship log additions:**
-- Edit `docs/pages/ship-log.mdx`.
-- Insert new entries at the top (newest first), following the existing format:
+**Changelog additions:**
+- Edit `CHANGELOG.md` at the repo root.
+- Insert new entries at the top (newest first), following the existing format (`scripts/docs/changelog.js` parses it and `pnpm test` checks it):
   ```markdown
-  ## vX.Y.Z — YYYY-MM-DD
+  ## X.Y.Z - YYYY-MM-DD
 
-  **Features:**
+  One-paragraph summary of the release.
+
+  ### Features
   - ...
 
-  **Fixes:**
+  ### Fixes
   - ...
   ```
-- Use today's date for unreleased versions that are being prepared.
-- Skip empty categories.
+- Use today's date for unreleased versions that are being prepared. A section above `package.json`'s version stays off the docs site until the version bump lands, so it is safe to write it before `/package-release`.
+- Link docs pages with full `https://jessepinkman9900.github.io/claude-second-brain/...` URLs (the site rewrites them for its base path). Every linked docs page must exist once the version is released; the test checks.
+- Skip empty groups.
 
 ---
 
@@ -128,4 +131,4 @@ Tell the user what was changed:
 ## What can go wrong
 
 - **No commits vs main** — if on main with nothing ahead, Step 1 returns empty; report "nothing to document" and stop.
-- **Version already in ship log** — if the current version matches the latest ship log entry and no gaps were found, report "docs appear up to date" and stop.
+- **Version already in the changelog** — if the current version matches the latest changelog entry and no gaps were found, report "docs appear up to date" and stop.

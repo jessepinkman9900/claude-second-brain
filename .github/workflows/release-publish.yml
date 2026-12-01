@@ -86,9 +86,17 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          # Release notes come from CHANGELOG.md (the same text the docs
+          # /changelog page shows). Without a section, fall back to GitHub's
+          # generated notes.
+          if node scripts/docs/changelog.js notes "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"; then
+            NOTES=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            NOTES=(--generate-notes)
+          fi
           gh release create "${{ steps.version.outputs.tag }}" \
             --title "v${{ steps.version.outputs.version }}" \
-            --generate-notes \
+            "${NOTES[@]}" \
             --latest
 
       - name: Publish to npm

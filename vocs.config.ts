@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { defineConfig } from 'vocs/config'
 import { flowMarkdown } from './docs/components/flow-content.ts'
 import { heroMarkdown } from './docs/components/hero-content.ts'
@@ -10,12 +11,16 @@ import {
   makeHead,
   siteUrl,
 } from './scripts/docs/agent-ready.js'
+import { vocsReleases } from './scripts/docs/changelog.js'
 
 const basePath = process.env.BASE_PATH ?? '/'
 // Absolute URL of this build, e.g. https://jessepinkman9900.github.io/claude-second-brain
 // (PR previews set BASE_PATH to their own sub-path).
 const site = siteUrl(basePath)
-const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf-8'))
+// Vocs runs from the repo root and also loads a bundled copy of this config
+// from docs/dist/server while prerendering, so resolve files from the cwd.
+const root = pathToFileURL(`${process.cwd()}/`)
+const { version } = JSON.parse(readFileSync(new URL('package.json', root), 'utf-8'))
 
 const description =
   'The fastest way to start your personal knowledge base powered by Obsidian, your AI coding agent (Claude Code, Codex, Cursor, Copilot, and more), qmd, and git.'
@@ -52,6 +57,14 @@ export default defineConfig({
           Object.entries(pages).map(([route, body]) => [route, absolutizeLinks(body, site)]),
         ),
       }),
+    },
+  },
+  // Release notes for /changelog (`::changelog`), read from CHANGELOG.md at
+  // build time. Versions above package.json's stay hidden until released.
+  changelog: {
+    type: 'custom',
+    async fetch({ limit } = {}) {
+      return vocsReleases({ site, limit, root })
     },
   },
   iconUrl: '/favicon.svg',
@@ -134,6 +147,6 @@ export default defineConfig({
         { text: '/lint', link: '/skills/lint' },
       ],
     },
-    { text: 'Ship log', link: '/ship-log' },
+    { text: 'Changelog', link: '/changelog' },
   ],
 })
