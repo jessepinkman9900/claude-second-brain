@@ -687,32 +687,41 @@ function writeCodexConfig(block) {
   return file
 }
 
-async function mcpInstall(args) {
-  const flags = parseFlags(args, { allowed: ["--http"], values: ["--agent", "-a", "--port"] })
-  const http = Boolean(flags["--http"])
-  const port = flags["--port"] !== undefined ? parsePort(flags["--port"]) : defaultPort()
+/**
+ * Register csb with agents. Returns [{agent, ok, detail}]. `agentFlag` is the
+ * --agent value (ids, comma-separated, or "all"); default: the agents found.
+ */
+export function registerMcp({ agentFlag, http = false, port = defaultPort() } = {}) {
   const url = `http://127.0.0.1:${port}/mcp`
   const command = stdioCommand()
-  const agents = pickInstallAgents(flags["--agent"] ?? flags["-a"])
   const how = http ? `HTTP at ${url}` : `stdio: ${command.join(" ")}`
-  let failed = 0
-
-  for (const id of agents) {
+  const results = []
+  for (const id of pickInstallAgents(agentFlag)) {
     if (id === "claude") {
-      if (!commandExists("claude")) { console.log(`${pc.red("✗")} Claude Code: \`claude\` isn't on PATH`); failed++; continue }
+      if (!commandExists("claude")) { results.push({ agent: "Claude Code", ok: false, detail: "`claude` isn't on PATH" }); continue }
       spawnSync("claude", ["mcp", "remove", "--scope", "user", SERVER_NAME], { stdio: "ignore" })
       const add = http
         ? ["mcp", "add", "--scope", "user", "--transport", "http", SERVER_NAME, url]
         : ["mcp", "add", "--scope", "user", SERVER_NAME, "--", ...command]
       const r = spawnSync("claude", add, { encoding: "utf8" })
-      if (r.status === 0) console.log(`${pc.green("✓")} Claude Code ${pc.dim(`(user scope, ${how})`)}`)
-      else { failed++; console.log(`${pc.red("✗")} Claude Code: ${(r.stderr || r.stdout || "").trim() || `claude exited ${r.status}`}`) }
+      results.push(r.status === 0
+        ? { agent: "Claude Code", ok: true, detail: `user scope, ${how}` }
+        : { agent: "Claude Code", ok: false, detail: (r.stderr || r.stdout || "").trim() || `claude exited ${r.status}` })
     } else if (id === "codex") {
       const file = writeCodexConfig(codexBlock({ http, url, command }))
-      console.log(`${pc.green("✓")} Codex ${pc.dim(`(${toDisplayPath(file)}, ${how})`)}`)
+      results.push({ agent: "Codex", ok: true, detail: `${toDisplayPath(file)}, ${how}` })
     }
   }
-  if (!agents.length) console.log(pc.yellow("No supported agent found (looked for `claude` and ~/.codex). Use --agent claude,codex, or add it by hand:"))
+  return { results, command, url }
+}
+
+async function mcpInstall(args) {
+  const flags = parseFlags(args, { allowed: ["--http"], values: ["--agent", "-a", "--port"] })
+  const http = Boolean(flags["--http"])
+  const port = flags["--port"] !== undefined ? parsePort(flags["--port"]) : defaultPort()
+  const { results, command, url } = registerMcp({ agentFlag: flags["--agent"] ?? flags["-a"], http, port })
+  for (const r of results) console.log(r.ok ? `${pc.green("✓")} ${r.agent} ${pc.dim(`(${r.detail})`)}` : `${pc.red("✗")} ${r.agent}: ${r.detail}`)
+  if (!results.length) console.log(pc.yellow("No supported agent found (looked for `claude` and ~/.codex). Use --agent claude,codex, or add it by hand:"))
   else console.log("")
   console.log(pc.dim("Other agents: add an MCP server named csb that runs"))
   console.log(`  ${pc.cyan(command.join(" "))}`)
@@ -721,7 +730,7 @@ async function mcpInstall(args) {
     const st = await getMcpStatus()
     if (st.state !== "running") console.log(pc.yellow(`\nThe HTTP server isn't running yet. Start it with \`csb mcp start${port !== DEFAULT_PORT ? ` --port ${port}` : ""}\`.`))
   }
-  if (failed) process.exitCode = 1
+  if (results.some(r => !r.ok)) process.exitCode = 1
 }
 
 async function mcpUninstall(args) {

@@ -9,11 +9,10 @@
  *                                                       write asked for another embed
  * Options: --vault <dir> (default: this script's vault)
  */
-import { createRequire } from "node:module"
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { join, resolve } from "node:path"
-import { pathToFileURL } from "node:url"
 import { lock, tryLock } from "../lib/lock.js"
+import { openStore } from "./store.mjs"
 import { vaultOf } from "../lib/core.js"
 
 const args = process.argv.slice(2)
@@ -41,14 +40,11 @@ if (mode === "embed" && debounce > 0) {
   if (latest !== token) process.exit(0) // a newer write will embed
 }
 
-// Resolve qmd from the vault, so the copy bundled with csb works too.
-const req = createRequire(join(vault, "package.json"))
-const { createStore } = await import(pathToFileURL(req.resolve("@tobilu/qmd")).href)
 
 const release = mode === "update" ? lock(join(qmdDir, "update.lock"), 60_000) : tryLock(join(qmdDir, "reindex.lock"))
 if (!release) process.exit(0) // an embed is already running
 try {
-  const store = await createStore({ dbPath: join(qmdDir, "index.sqlite") })
+  const store = await openStore(vault)
   if (mode === "update") {
     const r = await store.update()
     console.log(JSON.stringify({ indexed: r.indexed, updated: r.updated, removed: r.removed, needs_embedding: r.needsEmbedding }))
