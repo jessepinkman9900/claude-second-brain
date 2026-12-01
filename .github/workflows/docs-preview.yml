@@ -11,7 +11,7 @@ on:
       - 'scripts/docs/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
-      - '.github/actions/pr-preview/**'
+      - '.github/actions/**'
       - '.github/workflows/docs-preview.yml'
 
 permissions:
@@ -30,36 +30,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up pnpm
-        if: github.event.action != 'closed'
-        uses: pnpm/action-setup@v4
-        with:
-          version: 10.8.0
-
-      - name: Set up Node.js
-        if: github.event.action != 'closed'
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        if: github.event.action != 'closed'
-        run: pnpm install --frozen-lockfile
-
+      # Install, build and verify: .github/actions/docs-build (shared with docs-deploy).
       - name: Build docs
         if: github.event.action != 'closed'
-        run: pnpm run docs:build
-        env:
-          BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
-          # /changelog reads the GitHub Releases at build time.
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Verify llms.txt, Markdown pages, metadata and 404
-        if: github.event.action != 'closed'
-        run: pnpm run docs:verify
-        env:
-          BASE_PATH: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
+        uses: ./.github/actions/docs-build
+        with:
+          base-path: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
 
       # Local action in .github/actions/pr-preview (replaces rossjrw/pr-preview-action).
       # Preview URL: https://<owner>.github.io/<repo>/pr-preview/pr-N/

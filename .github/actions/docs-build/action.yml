@@ -1,0 +1,45 @@
+name: Docs build
+description: >
+  Install dependencies, build the Vocs docs site into docs/dist/public and run
+  docs:verify. Shared by the docs deploy and the PR preview workflows. Run it
+  after actions/checkout.
+
+inputs:
+  base-path:
+    description: URL path the site is served under, e.g. /claude-second-brain.
+    required: true
+  github-token:
+    description: Token the /changelog page uses to read GitHub Releases at build time.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up pnpm
+      uses: pnpm/action-setup@v4
+      with:
+        version: 10.8.0
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+        cache: pnpm
+
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Build docs
+      shell: bash
+      run: pnpm run docs:build
+      env:
+        BASE_PATH: ${{ inputs.base-path }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+
+    - name: Verify llms.txt, Markdown pages, metadata and 404
+      shell: bash
+      run: pnpm run docs:verify
+      env:
+        BASE_PATH: ${{ inputs.base-path }}
