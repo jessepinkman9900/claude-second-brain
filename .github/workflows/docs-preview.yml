@@ -30,19 +30,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # Install, build and verify: .github/actions/docs-build (shared with docs-deploy).
-      - name: Build docs
-        if: github.event.action != 'closed'
-        uses: ./.github/actions/docs-build
-        with:
-          base-path: /claude-second-brain/pr-preview/pr-${{ github.event.pull_request.number }}
-
-      # Local action in .github/actions/pr-preview (replaces rossjrw/pr-preview-action).
-      # Preview URL: https://<owner>.github.io/<repo>/pr-preview/pr-N/
-      - name: Deploy preview
-        uses: ./.github/actions/pr-preview
-        with:
-          source-dir: docs/dist/public
-          preview-branch: gh-pages
-          umbrella-dir: pr-preview
-          action: auto
+      # Local action: installs, builds and verifies the docs, then publishes
+      # https://<owner>.github.io/<repo>/pr-preview/pr-N/ (removed on close).
+      - name: Build and deploy preview
+        uses: ./.github/actions/docs-preview

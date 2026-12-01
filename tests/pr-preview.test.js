@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, beforeEach, describe, it } from 'node:test'
-import { deployOrRemove, resolveConfig, upsertComment } from '../.github/actions/pr-preview/pr-preview.mjs'
+import { deployOrRemove, resolveConfig, upsertComment } from '../.github/actions/docs-preview/pr-preview.mjs'
 
 const SHA = 'abcdef0123456789abcdef0123456789abcdef01'
 const sh = (args, cwd) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
