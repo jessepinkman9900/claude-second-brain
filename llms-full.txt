@@ -1,12 +1,12 @@
 # claude-second-brain
 
-> claude-second-brain is an open-source CLI (`npx claude-second-brain`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd.
+> claude-second-brain is an open-source CLI (`npx claude-second-brain`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd. It is a ready-made setup of Andrej Karpathy's LLM wiki pattern.
 
 It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and a set of Agent Skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.
 
 ## Docs
 
-- [claude-second-brain: CLI for an AI-maintained Obsidian knowledge base](https://jessepinkman9900.github.io/claude-second-brain/index.md): claude-second-brain is an open-source CLI (npx claude-second-brain) that scaffolds a personal knowledge base: an Obsidian vault and git repo where your AI coding agent (Claude Code, Codex, Cursor, Copilot) maintains a cross-linked wiki with local qmd search.
+- [claude-second-brain: CLI for an AI-maintained Obsidian knowledge base](https://jessepinkman9900.github.io/claude-second-brain/index.md): claude-second-brain is an open-source CLI (npx claude-second-brain) that scaffolds a personal knowledge base: an Obsidian vault and git repo where your AI coding agent (Claude Code, Codex, Cursor, Copilot) maintains a cross-linked wiki (Karpathy's LLM wiki pattern) with local qmd search.
 - [Getting Started](https://jessepinkman9900.github.io/claude-second-brain/getting-started.md): Install and set up claude-second-brain in three steps: scaffold a brain with npx claude-second-brain, generate qmd vector embeddings, and open the folder as an Obsidian vault synced with git.
 - [Commands](https://jessepinkman9900.github.io/claude-second-brain/cli.md): Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, and run csb doctor.
 - [csb create](https://jessepinkman9900.github.io/claude-second-brain/cli/create.md): csb create makes a new claude-second-brain: scaffolds the vault, installs dependencies, registers qmd collections, sets up a GitHub or Cloudflare Artifacts remote, and installs agent skills.
@@ -22,6 +22,8 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
 - [csb upgrade](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade.md): csb upgrade brings an existing claude-second-brain brain up to the installed release: schema, vault skills, qmd scripts, .gitignore and global skills, keeping your edits and notes.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
+- [How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki.md): How to set up Andrej Karpathy's LLM wiki pattern: an Obsidian vault and git repo where Claude Code, Codex or Cursor maintains a cross-linked markdown wiki, by hand or with one command.
+- [LLM wiki tools compared: claude-second-brain and alternatives](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools.md): An honest comparison of open-source tools for Karpathy's LLM wiki pattern: claude-second-brain, NicholasSpisak/second-brain, obsidian-wiki, nvk/llm-wiki, Claudesidian, and building it yourself.
 - [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
 - [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
 - [GitHub remote](https://jessepinkman9900.github.io/claude-second-brain/remotes/github.md): Use a private GitHub repository as the git backend for your claude-second-brain vault, with version history, access from any device, and Obsidian mobile sync.
@@ -89,7 +91,7 @@ One command gives you a fully wired knowledge system:
 
 You've been reading papers, articles, and books for years. Drop a source in, run [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest), and your agent reads it — extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
 
-> Inspired by [Andrej Karpathy's approach to LLM-powered knowledge management](https://x.com/karpathy/status/2040470801506541998?s=20) — share an "idea file" with an LLM agent and let it build and maintain your knowledge base.
+> claude-second-brain is a ready-made setup of Andrej Karpathy's [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern ([announcement](https://x.com/karpathy/status/2040470801506541998?s=20)): share an "idea file" with an LLM agent and let it build and maintain your knowledge base. See [how to set up an LLM wiki](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki) and [how it compares to other LLM wiki tools](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools).
 
 ## How this is different
 
@@ -143,6 +145,16 @@ The CLI will ask:
 Every question is asked up front, so the rest of setup runs unattended.
 
 Creates the brain at `~/.claude-second-brain/my-brain/`, registers it in `~/.claude-second-brain/config.toml`, runs `pnpm install` (using your system pnpm 10+, or mise to fetch node + pnpm if it's missing), registers the qmd collections, installs the skills for the agents you picked, and runs `git init`.
+
+### Let your agent set it up
+
+Setup also runs without a terminal, so a coding agent can do it for you. With no TTY it skips the git remote, registers the qmd collections, and installs the skills for Claude Code plus every agent it detects (pass `--agent` to choose). Paste this into Claude Code, Codex, Cursor or any agent that can run shell commands:
+
+```text
+Set up claude-second-brain for me (https://jessepinkman9900.github.io/claude-second-brain/llms.txt).
+Run `npx claude-second-brain create my-brain`, then `npx claude-second-brain reindex my-brain`
+(it downloads about 2 GB of models once). Tell me the vault path when it's done.
+```
 
 ## Step 2 — Generate vector embeddings
 
@@ -1088,6 +1100,119 @@ Displays help message.
 ```bash
 csb doctor --help
 ```
+
+<!-- Source: /guides/karpathy-llm-wiki -->
+
+# How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?
+
+Run `npx claude-second-brain`. It creates a folder that is an Obsidian vault and a git repo, with the schema file, the folder layout, local search and the agent skills for Karpathy's LLM wiki already in place, so you can open Claude Code (or Codex, Cursor, Copilot) in it and ingest your first source.
+
+You can also build the same thing by hand. The rest of this page shows both ways and what each step does.
+
+## What the LLM wiki pattern is
+
+Andrej Karpathy published [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), an "idea file" you paste into your coding agent. Instead of retrieving chunks of raw documents at question time (RAG), the agent reads each source once and keeps a persistent wiki of markdown pages up to date: source summaries, topic and entity pages, cross-links, and flagged contradictions. You pick the sources and ask the questions. The agent does the summarizing, cross-referencing and filing. Obsidian is where you read it.
+
+The pattern has three layers:
+
+| Layer | What it holds | Who writes it |
+| --- | --- | --- |
+| Raw sources | Articles, papers, notes, transcripts | You. The agent never edits them |
+| The wiki | Markdown pages with `[[wikilinks]]`, an index and a log | The agent |
+| The schema | `CLAUDE.md` (or `AGENTS.md`): page types, naming, workflows | You and the agent, over time |
+
+## Option 1: one command
+
+```bash
+npx claude-second-brain
+```
+
+This takes a few minutes and gives you:
+
+* **The folders**: `raw-sources/` (immutable inputs) and `wiki/` with `sources/`, `qa/`, `index.md`, `log.md` and `overview.md`. See [Wiki folder structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema).
+* **The schema**: a `CLAUDE.md` with page types (overview, topic, entity, source summary, Q\&A), YAML frontmatter, and the ingest, query and lint workflows. Codex and other agents read it through `AGENTS.md`.
+* **Agent skills** for the three operations Karpathy describes: [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) (ingest), [`/brain-search`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) (query) and [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) (lint), plus [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) to save what you learned in a coding session. They install for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and [other agents](https://jessepinkman9900.github.io/claude-second-brain/cli/skills#supported-agents).
+* **Local search** with [qmd](https://github.com/tobi/qmd), the hybrid BM25 and vector search engine the gist suggests once the index file stops being enough. Run `csb reindex` once to download the models (about 2 GB).
+* **Obsidian and git**: the folder opens as a vault, [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) is pre-configured, and setup can create a private [GitHub](https://jessepinkman9900.github.io/claude-second-brain/remotes/github) or [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) remote.
+
+Then:
+
+1. Open the folder in Obsidian (Open folder as vault).
+2. Save an article into `raw-sources/articles/` (the [Obsidian Web Clipper](https://obsidian.md/clipper) works well for this).
+3. Open your agent in the folder and run `/brain-ingest`.
+
+Full steps are in [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started).
+
+## Option 2: by hand
+
+If you want to understand every rule, or want a different layout:
+
+1. Make a folder, run `git init`, and open it as an Obsidian vault.
+2. Create `raw/` for sources and `wiki/` with an `index.md` and a `log.md`.
+3. Paste the [gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) into Claude Code and ask it to write a `CLAUDE.md` for your domain: page types, file naming, how to cite sources, and what to do on ingest, query and lint.
+4. Ingest 10 to 20 sources, read the pages it writes, and tighten the schema.
+5. Add search (qmd, or a small script) when the wiki outgrows the index file.
+
+This is a few hours of setup. claude-second-brain is this process already done, with the schema and skills it produced kept up to date by `csb upgrade`.
+
+## Limits
+
+* The agent costs tokens on every ingest. A long PDF can take a few minutes and a large part of a context window.
+* First-time `csb reindex` downloads about 2 GB of models, and embeddings run on your machine.
+* The wiki is only as good as your schema and your sources. Read the first pages the agent writes and correct the schema early.
+* This is a single-user, local-first setup. There is no hosted app, sharing, or multi-user editing beyond what git gives you.
+
+## Related
+
+* [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works)
+* [LLM wiki tools compared](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools)
+* [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills)
+
+<!-- Source: /guides/llm-wiki-tools -->
+
+# LLM wiki tools compared: claude-second-brain and alternatives
+
+Several open-source projects set up [Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), where an AI coding agent maintains a cross-linked markdown wiki in an Obsidian vault. They split into two kinds: tools that **create a whole vault** (claude-second-brain, obsidian-wiki, Claudesidian) and **skill packs or protocol files** you add to your agent (NicholasSpisak/second-brain, nvk/llm-wiki). This page compares them from each project's own README, as of December 2026. All of them are MIT licensed.
+
+## At a glance
+
+| Tool | Install | What you get | Search |
+| --- | --- | --- | --- |
+| **claude-second-brain** | `npx claude-second-brain` | A new vault with the schema, skills, `git init` and obsidian-git set up, plus an optional private GitHub or Cloudflare Artifacts remote | qmd, set up for you |
+| [second-brain](https://github.com/NicholasSpisak/second-brain) (NicholasSpisak) | `npx skills add NicholasSpisak/second-brain` | Four skills; a `/second-brain` wizard creates the vault from inside your agent | qmd, optional |
+| [obsidian-wiki](https://github.com/Ar9av/obsidian-wiki) (Ar9av) | `pip install obsidian-wiki` | A Python CLI with 39 skills, a local web viewer, graph exports and MCP serving | QMD, optional |
+| [llm-wiki](https://github.com/nvk/llm-wiki) (nvk) | Claude Code or Codex plugin, or copy `AGENTS.md` | One wiki per topic, parallel research agents, bulk collection ingest | Done by the agent |
+| [Claudesidian](https://github.com/heyitsnoah/claudesidian) | `git clone` the starter vault | A PARA-organized vault with a setup wizard and skills, aimed at thinking and writing | Done by the agent |
+| DIY from the gist | Paste the gist into your agent | Whatever you and your agent build | Add qmd or a script later |
+
+All of them work with Claude Code and Codex. Most install as [Agent Skills](https://agentskills.io), so they also run in Cursor and other coding agents; llm-wiki covers other agents with a portable `AGENTS.md`.
+
+## When to pick which
+
+* **You want a working vault in one command, with search and git sync done**: claude-second-brain. Setup asks every question up front and then runs unattended, and `csb upgrade` brings an existing brain up to date when the template changes.
+* **You want to stay inside your agent and not install a CLI**: NicholasSpisak/second-brain. Its wizard runs as a skill.
+* **You want a browser viewer, graph exports, or to serve the vault over MCP**: obsidian-wiki.
+* **You research many separate topics and want each one isolated, with parallel research agents**: nvk/llm-wiki.
+* **You mostly write and think in your vault, and want PARA folders rather than a source-and-wiki split**: Claudesidian.
+* **You want to learn the pattern and own every rule**: build it from the gist. See [option 2 here](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki#option-2-by-hand).
+
+## What claude-second-brain does differently
+
+* **The vault is the git repo.** History, review of every agent edit, and access from cloud agents and phones come from git, not from a sync service. See [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works).
+* **Search is part of the setup.** qmd collections are registered on create, and the skills call qmd through the CLI, so search works the same from any folder.
+* **Skills install once for every agent.** One copy in `~/.agents/skills`, symlinked into each agent's skills folder. See [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/cli/skills).
+* **It is a template you can upgrade.** [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade) updates the schema, skills and scripts in an existing brain to the latest release, and keeps the files you edited unless you choose the new version.
+
+## Limits of claude-second-brain
+
+* It needs Node 22 and pnpm 10 (or it installs them with mise), and about 2 GB for the local search models.
+* There is no web viewer or MCP server. You read the wiki in Obsidian or on your git host.
+* One schema ships with it. You can edit `CLAUDE.md`, and `csb upgrade` keeps your version, but then you merge later schema changes yourself.
+
+## Related
+
+* [How do I set up Karpathy's LLM wiki?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki)
+* [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started)
 
 <!-- Source: /concepts/how-it-works -->
 

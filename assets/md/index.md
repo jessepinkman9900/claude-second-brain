@@ -37,7 +37,7 @@ One command gives you a fully wired knowledge system:
 
 You've been reading papers, articles, and books for years. Drop a source in, run [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest), and your agent reads it — extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
 
-> Inspired by [Andrej Karpathy's approach to LLM-powered knowledge management](https://x.com/karpathy/status/2040470801506541998?s=20) — share an "idea file" with an LLM agent and let it build and maintain your knowledge base.
+> claude-second-brain is a ready-made setup of Andrej Karpathy's [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern ([announcement](https://x.com/karpathy/status/2040470801506541998?s=20)): share an "idea file" with an LLM agent and let it build and maintain your knowledge base. See [how to set up an LLM wiki](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki) and [how it compares to other LLM wiki tools](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools).
 
 ## How this is different
 
