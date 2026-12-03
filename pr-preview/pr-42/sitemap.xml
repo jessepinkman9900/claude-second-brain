@@ -2,122 +2,130 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/changelog</loc>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/create</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/doctor</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/exec</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/git-token</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/lint</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/ls</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/mcp</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/path</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/qmd</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rebuild</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/reindex</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/rm</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/search</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/skills</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/upgrade</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/use</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/cli/wiki</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/how-it-works</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/concepts/schema</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/getting-started</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/guides/karpathy-llm-wiki</loc>
+    <lastmod>2026-12-03</lastmod>
+  </url>
+  <url>
+    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/guides/llm-wiki-tools</loc>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/icloud</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/obsidian</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/integrations/obsidian-git</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/remotes/cloudflare-artifacts</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/remotes/github</loc>
-    <lastmod>2026-12-01</lastmod>
-  </url>
-  <url>
-    <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/ship-log</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
   <url>
     <loc>https://jessepinkman9900.github.io/claude-second-brain/pr-preview/pr-42/skills/second-brain</loc>
-    <lastmod>2026-12-01</lastmod>
+    <lastmod>2026-12-03</lastmod>
   </url>
 </urlset>
