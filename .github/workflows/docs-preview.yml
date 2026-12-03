@@ -1,4 +1,4 @@
-name: Docs — PR Preview
+name: Docs - preview
 
 on:
   pull_request:

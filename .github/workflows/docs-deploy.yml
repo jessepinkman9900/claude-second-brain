@@ -1,4 +1,4 @@
-name: Docs — Deploy to GitHub Pages
+name: Docs - publish
 
 # One-time setup (manual, after first run):
 #   Settings → Pages → Source: "Deploy from a branch" → gh-pages / (root)
