@@ -92,6 +92,30 @@ export default defineConfig({
   sidebar: [
     { text: 'Introduction', link: '/' },
     { text: 'Getting Started', link: '/getting-started' },
+    { text: 'How it works', link: '/concepts/how-it-works' },
+    { text: 'Wiki Folder Structure', link: '/concepts/schema' },
+    {
+      text: 'Guides',
+      items: [
+        { text: 'Set up an LLM wiki', link: '/guides/karpathy-llm-wiki' },
+        { text: 'LLM wiki tools compared', link: '/guides/llm-wiki-tools' },
+      ],
+    },
+    {
+      text: 'Git backends',
+      items: [
+        { text: 'GitHub', link: '/remotes/github' },
+        { text: 'Cloudflare Artifacts', link: '/remotes/cloudflare-artifacts' },
+      ],
+    },
+    {
+      text: 'Integrations',
+      items: [
+        { text: 'Obsidian', link: '/integrations/obsidian' },
+        { text: 'obsidian-git', link: '/integrations/obsidian-git' },
+        { text: 'iCloud sync', link: '/integrations/icloud' },
+      ],
+    },
     {
       text: 'CLI Reference',
       collapsed: false,
@@ -110,35 +134,6 @@ export default defineConfig({
         { text: 'reindex', link: '/cli/reindex' },
         { text: 'upgrade', link: '/cli/upgrade' },
         { text: 'doctor', link: '/cli/doctor' },
-      ],
-    },
-    {
-      text: 'Guides',
-      items: [
-        { text: 'Set up an LLM wiki', link: '/guides/karpathy-llm-wiki' },
-        { text: 'LLM wiki tools compared', link: '/guides/llm-wiki-tools' },
-      ],
-    },
-    {
-      text: 'Concepts',
-      items: [
-        { text: 'How it works', link: '/concepts/how-it-works' },
-        { text: 'Wiki Folder Structure', link: '/concepts/schema' },
-      ],
-    },
-    {
-      text: 'Git backends',
-      items: [
-        { text: 'GitHub', link: '/remotes/github' },
-        { text: 'Cloudflare Artifacts', link: '/remotes/cloudflare-artifacts' },
-      ],
-    },
-    {
-      text: 'Integrations',
-      items: [
-        { text: 'Obsidian', link: '/integrations/obsidian' },
-        { text: 'obsidian-git', link: '/integrations/obsidian-git' },
-        { text: 'iCloud sync', link: '/integrations/icloud' },
       ],
     },
     {
