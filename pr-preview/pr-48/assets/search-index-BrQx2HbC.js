@@ -1,1 +1,0 @@
-var e=async()=>JSON.stringify(await(await fetch(`/claude-second-brain/pr-preview/pr-48/assets/search-index-c61a3228e477.json`)).json());export{e as getSearchIndex};
