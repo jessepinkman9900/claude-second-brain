@@ -3,10 +3,10 @@ import { CopyCommand } from './CopyCommand.client'
 import { command, headline, primary, secondary, subline } from './hero-content'
 
 const css = `
-.csb-hero { padding: 8px 0 40px; margin-bottom: 40px; border-bottom: 1px solid rgba(127,127,127,.25); }
-.csb-hero h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); line-height: 1.08; letter-spacing: -0.035em; font-weight: 600; margin: 0 0 24px; }
+.csb-hero { padding: 8px 0 32px; margin-bottom: 32px; border-bottom: 1px solid rgba(127,127,127,.25); }
+.csb-hero h1 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); line-height: 1.12; letter-spacing: -0.03em; font-weight: 600; margin: 0 0 18px; }
 .csb-hero h1 .csb-muted { opacity: .45; }
-.csb-hero .csb-sub { font-size: 1.15rem; line-height: 1.6; opacity: .75; max-width: 40rem; margin: 0 0 32px; }
+.csb-hero .csb-sub { font-size: 1.1rem; line-height: 1.6; opacity: .75; max-width: 40rem; margin: 0 0 28px; }
 .csb-hero-actions { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 22px; }
 .csb-hero-primary { display: inline-flex; align-items: center; padding: 12px 22px; border-radius: 10px; font-weight: 500; text-decoration: none !important; background: var(--vocs-color-accent); color: var(--vocs-color-accentInvert) !important; transition: opacity .15s; }
 .csb-hero-primary:hover { opacity: .88; }
