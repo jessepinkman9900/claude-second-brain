@@ -1,0 +1,26 @@
+{
+  "skill": "template/.claude/skills/second-brain/SKILL.md",
+  "about": "Trigger eval for the second-brain skill description. Each prompt is sent in a fresh session with the skill installed, so it carries any context it refers to; should_trigger says whether the agent ought to load the skill. Run it after changing the description, e.g. with the skill-creator eval runner, and aim for 20/20.",
+  "prompts": [
+    { "prompt": "what do I know about kafka log compaction?", "should_trigger": true, "job": "ask" },
+    { "prompt": "search my notes for anything on OIDC trusted publishing", "should_trigger": true, "job": "ask" },
+    { "prompt": "check the wiki: did I ever decide between Postgres and SQLite for the side project?", "should_trigger": true, "job": "ask" },
+    { "prompt": "ingest this https://martinfowler.com/articles/patterns-of-distributed-systems/", "should_trigger": true, "job": "ingest" },
+    { "prompt": "add this article to my brain", "should_trigger": true, "job": "ingest" },
+    { "prompt": "I edited raw-sources/articles/attention.md, reingest it", "should_trigger": true, "job": "ingest" },
+    { "prompt": "ingest everything new in raw-sources", "should_trigger": true, "job": "ingest" },
+    { "prompt": "remember this: we chose rebase over merge commits for PRs", "should_trigger": true, "job": "remember" },
+    { "prompt": "we settled on pnpm workspaces over nx because the builds stay simple. save the decisions from this session to my second brain", "should_trigger": true, "job": "remember" },
+    { "prompt": "decision: staging deploys run nightly, not on every merge. note this decision in my brain so I don't relitigate it", "should_trigger": true, "job": "remember" },
+    { "prompt": "lint the wiki", "should_trigger": true, "job": "lint" },
+    { "prompt": "are there broken links or orphan pages in my wiki?", "should_trigger": true, "job": "lint" },
+    { "prompt": "Q: why use BM25 before vectors? A: it is fast, needs no models, and catches exact terms. file that answer as a Q&A page in my wiki", "should_trigger": true, "job": "ask" },
+    { "prompt": "search the codebase for where the MCP server starts", "should_trigger": false, "job": null },
+    { "prompt": "grep this repo for TODO comments", "should_trigger": false, "job": null },
+    { "prompt": "summarize this article for me (don't save it anywhere)", "should_trigger": false, "job": null },
+    { "prompt": "write a README for this project", "should_trigger": false, "job": null },
+    { "prompt": "remember to run the tests before you commit", "should_trigger": false, "job": null },
+    { "prompt": "fix the failing lint errors in src/", "should_trigger": false, "job": null },
+    { "prompt": "what's the difference between BM25 and vector search?", "should_trigger": false, "job": null }
+  ]
+}

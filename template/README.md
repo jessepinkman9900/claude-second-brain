@@ -26,23 +26,19 @@ qmd collections are already registered by the CLI during scaffolding — `csb re
 
 ---
 
-## Your agent skills
+## Your agent skill
 
-### Daily workflow
+One skill, **second-brain**, covers everything. It triggers on what you say, in any project:
 
-**`/brain-ingest`** — Add a file to `raw-sources/articles/`, `raw-sources/pdfs/`, or `raw-sources/personal/`, then run `/brain-ingest`. Your agent summarizes the source, asks what aspects matter most, updates related wiki pages, flags contradictions, and logs everything.
+**Ask** — `what do I know about [topic]?` Your agent searches the wiki, reads the best pages and answers with `[[wiki/page]]` citations. If the answer pulls several pages together, it offers to file it as a `wiki/qa/` page.
 
-**`/brain-remember`** — Run it at the end of a working session (or say "remember this"). Your agent pulls the decisions, learnings and open questions out of the conversation, confirms them with you, saves them as a `wiki/sources/conversation-…` page, and folds them into related wiki pages.
+**Ingest** — Give it a URL, or add a file to `raw-sources/articles/`, `raw-sources/pdfs/` or `raw-sources/personal/`, and say "ingest this". Your agent checks it isn't already ingested, summarizes it, asks what matters most, writes a `wiki/sources/` page, updates related pages, flags contradictions, and commits.
 
-**`/brain-search`** — Ask anything: `what do I know about [topic]?` Your agent searches the wiki semantically and returns a cited answer. If it synthesizes multiple pages in a useful way, it offers to file it as a permanent `wiki/qa/` entry.
+**Remember** — Say "remember this" at the end of a working session. Your agent pulls the decisions, learnings and open questions out of the conversation, confirms them with you, saves them as a `wiki/sources/conversation-…` page, and folds them into related pages.
 
-**`/lint`** — Health-check the wiki. Finds orphan pages, broken links, unresolved contradictions, and data gaps. Reports findings and fixes what it can.
+**Lint** — "Health-check the wiki." Finds orphan pages, broken links, unresolved contradictions and data gaps, and fixes what you agree to.
 
-### Maintenance
-
-**`/brain-refresh`** — Re-scan the vault for new or changed files and regenerate vector embeddings. Run after a bulk ingest session or manual edits. Pass `force` to re-embed every chunk.
-
-**`/brain-rebuild`** — **Destructive.** Redesigns the qmd schema: analyzes the wiki, proposes new collections and contexts, waits for your approval, then patches `scripts/qmd/setup.ts`, drops the old index, and rebuilds embeddings from scratch.
+The skill does all of this through the **csb MCP server** (`csb mcp`), whose tools check every write (paths, frontmatter, secrets, page hashes), append to `wiki/log.md` and commit each change on its own. Setup registered it with your agents; `csb mcp install` does it again.
 
 ---
 
@@ -59,11 +55,11 @@ flowchart TB
     S3[personal/]
   end
 
-  subgraph Skills["Agent skills"]
+  subgraph Skills["second-brain skill + csb MCP tools"]
     direction LR
-    I["/brain-ingest"]
-    Q["/brain-search"]
-    R["/brain-refresh"]
+    I["ingest"]
+    Q["ask"]
+    R["csb reindex"]
   end
 
   subgraph Wiki["wiki/ — cross-linked synthesis"]
@@ -74,7 +70,7 @@ flowchart TB
     W4[qa/]
   end
 
-  QMD[("qmd.sqlite<br/>vector + BM25<br/>hybrid index")]
+  QMD[(".qmd/index.sqlite<br/>vector + BM25<br/>hybrid index")]
 
   subgraph Remote["Git remote — source of truth"]
     GH[private repo]
@@ -147,30 +143,26 @@ claude-second-brain/
 
 ## Installing and updating skills
 
-Skills are [Agent Skills](https://agentskills.io) — `SKILL.md` folders your agent loads (slash commands in Claude Code). Claude Code reads them from `.claude/skills/`; Codex, Cursor, Copilot and others read `.agents/skills/`. The wiki ships with `/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, and `/lint` pre-installed.
+Skills are [Agent Skills](https://agentskills.io) — `SKILL.md` folders your agent loads. Claude Code reads them from `.claude/skills/`; Codex, Cursor, Copilot and others read `.agents/skills/`. The wiki ships with one, `second-brain` (a short `SKILL.md` plus a `references/` file per job).
 
-They follow the [Agent Skills](https://agentskills.io/specification) format, so other agents can use them too. The global skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`) live in `~/.agents/skills/`, with symlinks from agent-specific folders such as `~/.claude/skills/`. The vault-local skills (`/brain-rebuild`, `/lint`) are copied into `.agents/skills/` (and other agent folders) for each agent you picked at setup. To add an agent later:
+It follows the [Agent Skills](https://agentskills.io/specification) format, so other agents can use it too. It lives in `~/.agents/skills/second-brain`, with symlinks from agent-specific folders such as `~/.claude/skills/`, and this vault has a copy in `.claude/skills/` (and `.agents/skills/` and other agent folders for each agent you picked at setup). To add an agent later:
 
 ```bash
 npx claude-second-brain skills --agent codex,cursor
 ```
 
-### Update built-in wiki skills
+### Update the wiki skill
 
-After upgrading the CLI, bring this brain's schema (`CLAUDE.md`) and vault skills up to date. Files you edited are kept:
+After upgrading the CLI, bring this brain's schema (`CLAUDE.md`) and skill up to date. Files you edited are kept, and skills from 1.x that this release replaces are removed:
 
 ```bash
 npx claude-second-brain upgrade
 ```
 
-Or pull the latest skills from the upstream template:
+Or pull the latest skill from the upstream template:
 
 ```bash
-# Install or update all 6 wiki skills
-npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills -a claude-code -y
-
-# Or update a specific skill
-npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills --skill brain-ingest -a claude-code -y
+npx skills add https://github.com/jessepinkman9900/claude-second-brain/tree/main/template/.claude/skills --skill second-brain -a claude-code -y
 ```
 
 Once installed via `npx skills`, future updates are a single command:
@@ -183,13 +175,13 @@ npx skills update -a claude-code
 
 ## Re-indexing
 
-After a bulk ingest session, re-index to keep search current:
+Pages written through the csb tools are indexed on their own. After editing files by hand, or a bulk import, refresh the index:
 
-```
-/brain-refresh
+```bash
+csb reindex
 ```
 
-This wraps `pnpm qmd:reindex` — you can also run that command directly if you're not inside an agent. Pass `force` to `/brain-refresh` to re-embed every chunk (e.g. after changing the embedding model).
+This wraps `pnpm qmd:reindex`, which you can also run directly in this folder. To delete the index and build it again from scratch, run `csb rebuild`.
 
 ---
 
@@ -207,7 +199,11 @@ csb qmd query -c wiki "<terms>"    # run qmd against the default brain
 csb exec -- git status             # run any command inside the default brain
 csb lint                           # check wikis for broken links and orphans
 csb reindex                        # refresh the qmd search index
+csb rebuild                        # delete the index and build it again
+csb search "<terms>"               # search every brain (--mode hybrid for questions)
+csb read wiki/<page>               # read a page (also: log, write-pages, ingest-source, …)
 csb upgrade                        # update this brain's schema and skills to the latest csb
+csb mcp start                      # local MCP server over your brains (also: stop, status, install)
 csb doctor                         # verify tools, config, and each brain
 ```
 

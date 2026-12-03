@@ -8,9 +8,9 @@ argument-hint: "No arguments needed"
 
 Tests the npm package as it behaves when published. Uses `npx` to run from the local tarball — `pnpm dlx` doesn't support local tarball paths (it tries to resolve them as scoped package names). After publishing, `pnpm dlx claude-second-brain` from the registry works fine.
 
-Multi-brain architecture: brains live at `~/.claude-second-brain/<name>/` and are registered in `~/.claude-second-brain/config.toml`. Global skills are plain SKILL.md files with a sibling `.csb-version` sidecar, written once to `~/.agents/skills/brain-*` (the shared Agent Skills dir that Codex, Cursor, Copilot, etc. read) and symlinked from `~/.claude/skills/brain-*` and other selected agents' global dirs. They resolve paths at call time via the `claude-second-brain path` and `claude-second-brain qmd` subcommands — no paths are baked into the skills themselves.
+Multi-brain architecture: brains live at `~/.claude-second-brain/<name>/` and are registered in `~/.claude-second-brain/config.toml`. There is one skill, `second-brain` (SKILL.md plus `references/`), with a sibling `.csb-version` sidecar. It is written once to `~/.agents/skills/second-brain` (the shared Agent Skills dir that Codex, Cursor, Copilot, etc. read) and symlinked from `~/.claude/skills/second-brain` and other selected agents' global dirs; the vault gets a copy in `.claude/skills/second-brain`. The skill only calls the csb MCP tools, which resolve brains from config.toml on every call — no paths or shell commands are baked into it.
 
-**Important:** This test mutates `~/.claude-second-brain/`, `~/.agents/skills/brain-*`, `~/.claude/skills/brain-*`, and (Step 9c) `~/.codeium/windsurf/skills/` and `~/.config/goose/skills/`. If the user has real brains registered, warn them before running — cleanup removes `config.toml` and the test brains, which does NOT delete their real brain folders but DOES remove their registry entries and overwrite their global skills.
+**Important:** This test mutates `~/.claude-second-brain/`, `~/.agents/skills/second-brain`, `~/.claude/skills/second-brain`, and (Step 9c) `~/.codeium/windsurf/skills/` and `~/.config/goose/skills/`. If the user has real brains registered, warn them before running — cleanup removes `config.toml` and the test brains, which does NOT delete their real brain folders but DOES remove their registry entries and overwrite their global skills.
 
 ## Steps
 
@@ -41,10 +41,10 @@ Produces `claude-second-brain-<version>.tgz` in the repo root. Verify the tarbal
 ### Step 3 — Scaffold first brain
 
 ```bash
-npx -y claude-second-brain-$(node -p "require('./package.json').version").tgz test-brain-a
+npx -y claude-second-brain-$(node -p "require('./package.json').version").tgz test-brain-a --yes --no-mcp
 ```
 
-Pass `test-brain-a` as the brain name argument to skip the interactive prompt. Non-TTY stdin skips the GitHub prompt. The brain is created at `~/.claude-second-brain/test-brain-a/`.
+Pass `test-brain-a` with `--yes` to skip every prompt (no remote), and `--no-mcp` so the test doesn't register the csb MCP server with your real agents. The brain is created at `~/.claude-second-brain/test-brain-a/`.
 
 **Assertion:** The CLI output should include `cd ~/.claude-second-brain/test-brain-a` in the Next steps section — not `cd test-brain-a`.
 
@@ -71,8 +71,15 @@ grep "\.qmd/index\.sqlite" $VAULT_A/scripts/qmd/setup.ts
 grep "\.qmd/index\.sqlite" $VAULT_A/scripts/qmd/reindex.ts
 (cd $VAULT_A && node scripts/lint/wiki-lint.js)   # fresh wiki lints clean, exit 0
 
-# CLAUDE.md references the relative path too
-grep "INDEX_PATH=\.qmd/index\.sqlite" $VAULT_A/CLAUDE.md | head -1
+# qmd keeps its collection config next to the index, inside the vault
+[ -f "$VAULT_A/.qmd/index.yml" ] && echo "PASS: .qmd/index.yml present" || echo "FAIL: .qmd/index.yml missing"
+[ -f "$VAULT_A/scripts/qmd/store.mjs" ] && echo "PASS: scripts/qmd/store.mjs present" || echo "FAIL: store.mjs missing"
+
+# One vault skill, and none of the retired 1.x ones
+[ -f "$VAULT_A/.claude/skills/second-brain/references/ingest.md" ] && echo "PASS: vault second-brain skill" || echo "FAIL: vault second-brain skill missing"
+for old in brain-ingest brain-remember brain-search brain-refresh brain-rebuild lint; do
+  [ ! -e "$VAULT_A/.claude/skills/$old" ] && echo "PASS: no retired $old" || echo "FAIL: retired $old shipped"
+done
 
 # No lingering tokens anywhere in the vault
 ! grep -r "__QMD_PATH__\|__CSB_CONFIG__\|__BRAIN_NAME__" $VAULT_A/ 2>/dev/null \
@@ -95,36 +102,33 @@ grep -q "path = \"$HOME/.claude-second-brain/test-brain-a\"" $CONFIG && echo "PA
 grep -q "qmd_index = \"$HOME/.claude-second-brain/test-brain-a/.qmd/index.sqlite\"" $CONFIG && echo "PASS: qmd_index correct" || echo "FAIL: qmd_index wrong"
 ```
 
-### Step 6 — Verify global skills are CLI-backed
+### Step 6 — Verify the global second-brain skill
 
 ```bash
-for skill in brain-ingest brain-remember brain-search brain-refresh; do
-  FILE=~/.claude/skills/$skill/SKILL.md
-  SIDECAR=~/.claude/skills/$skill/.csb-version
-  [ -f "$FILE" ] || { echo "FAIL: $FILE missing"; continue; }
-
-  # Must reference the `claude-second-brain` CLI for path / qmd resolution
-  grep -q "claude-second-brain path" $FILE && echo "PASS: $skill uses \`claude-second-brain path\`" || echo "FAIL: $skill missing CLI path resolution"
-  grep -q "claude-second-brain qmd" $FILE && echo "PASS: $skill uses \`claude-second-brain qmd\`" || echo "FAIL: $skill missing CLI qmd proxy"
-
-  # No lingering tokens, no baked absolute paths
-  ! grep -q "__QMD_PATH__\|__CSB_CONFIG__\|INDEX_PATH=\$QMD_INDEX\|INDEX_PATH=/" $FILE && echo "PASS: $skill clean" || echo "FAIL: $skill still has legacy substitutions"
-
-  # Claude Code's copy is a symlink to the canonical ~/.agents/skills copy
-  [ -L ~/.claude/skills/$skill ] && echo "PASS: ~/.claude/skills/$skill is a symlink" || echo "FAIL: ~/.claude/skills/$skill is not a symlink"
-  [ -f ~/.agents/skills/$skill/SKILL.md ] && echo "PASS: canonical ~/.agents/skills/$skill" || echo "FAIL: canonical ~/.agents/skills/$skill missing"
-
-  # Version sidecar exists and matches package version
-  [ -f "$SIDECAR" ] && echo "PASS: $skill .csb-version present" || echo "FAIL: $skill missing .csb-version"
-  PKG_VER=$(node -p "require('./package.json').version")
-  grep -q "\"version\": \"$PKG_VER\"" $SIDECAR && echo "PASS: $skill version matches package" || echo "FAIL: $skill version mismatch"
+FILE=~/.claude/skills/second-brain/SKILL.md
+SIDECAR=~/.claude/skills/second-brain/.csb-version
+[ -f "$FILE" ] && echo "PASS: second-brain SKILL.md" || echo "FAIL: $FILE missing"
+for ref in ask ingest remember lint; do
+  [ -f ~/.claude/skills/second-brain/references/$ref.md ] && echo "PASS: references/$ref.md" || echo "FAIL: references/$ref.md missing"
 done
+
+# MCP tools only: no shell commands, no baked paths, no legacy tokens
+! grep -q "npx @tobilu\|pnpm \|INDEX_PATH=\|__QMD_PATH__\|__CSB_CONFIG__" $FILE && echo "PASS: second-brain clean" || echo "FAIL: second-brain runs shell commands or has legacy tokens"
+grep -q "search_pages" $FILE && echo "PASS: second-brain uses the MCP tools" || echo "FAIL: second-brain doesn't name the MCP tools"
+
+# Claude Code's copy is a symlink to the canonical ~/.agents/skills copy
+[ -L ~/.claude/skills/second-brain ] && echo "PASS: ~/.claude/skills/second-brain is a symlink" || echo "FAIL: not a symlink"
+[ -f ~/.agents/skills/second-brain/SKILL.md ] && echo "PASS: canonical ~/.agents/skills/second-brain" || echo "FAIL: canonical copy missing"
+
+# Version sidecar exists and matches package version
+PKG_VER=$(node -p "require('./package.json').version")
+grep -q "\"version\": \"$PKG_VER\"" $SIDECAR && echo "PASS: .csb-version matches package" || echo "FAIL: .csb-version missing or mismatched"
 ```
 
 ### Step 7 — Scaffold second brain (multi-brain upsert test)
 
 ```bash
-npx -y claude-second-brain-$(node -p "require('./package.json').version").tgz test-brain-b
+npx -y claude-second-brain-$(node -p "require('./package.json').version").tgz test-brain-b --yes --no-mcp
 ```
 
 ### Step 8 — Verify config.toml upsert
@@ -200,14 +204,12 @@ $CSB skills --list | grep -q "github-copilot" && echo "PASS: csb skills --list" 
 
 # windsurf = own dir (symlink), codex = universal (reads ~/.agents/skills)
 $CSB skills --agent windsurf,codex > /dev/null && echo "PASS: csb skills --agent windsurf,codex" || echo "FAIL: csb skills --agent windsurf,codex"
-[ -L ~/.codeium/windsurf/skills/brain-search ] && echo "PASS: windsurf symlink" || echo "FAIL: windsurf symlink missing"
-# Vault-local skills copied into the default brain for those agents
-[ -f "$VAULT_A/.agents/skills/lint/SKILL.md" ] && echo "PASS: vault .agents/skills/lint" || echo "FAIL: vault .agents/skills/lint missing"
-[ -f "$VAULT_A/.windsurf/skills/brain-rebuild/SKILL.md" ] && echo "PASS: vault .windsurf/skills/brain-rebuild" || echo "FAIL: vault .windsurf/skills/brain-rebuild missing"
+[ -L ~/.codeium/windsurf/skills/second-brain ] && echo "PASS: windsurf symlink" || echo "FAIL: windsurf symlink missing"
+[ -f ~/.codeium/windsurf/skills/second-brain/references/ingest.md ] && echo "PASS: windsurf sees references/" || echo "FAIL: windsurf references/ missing"
 
 # --copy writes real dirs
 $CSB skills --agent goose --copy > /dev/null
-[ -f ~/.config/goose/skills/brain-search/SKILL.md ] && [ ! -L ~/.config/goose/skills/brain-search ] && echo "PASS: goose --copy" || echo "FAIL: goose --copy"
+[ -f ~/.config/goose/skills/second-brain/references/remember.md ] && [ ! -L ~/.config/goose/skills/second-brain ] && echo "PASS: goose --copy" || echo "FAIL: goose --copy"
 
 # Unknown agent ids are rejected
 ! $CSB skills --agent not-an-agent > /dev/null 2>&1 && echo "PASS: unknown agent rejected" || echo "FAIL: unknown agent accepted"
@@ -223,17 +225,17 @@ $CSB skills --agent goose --copy > /dev/null
 | `.gitignore` (not `.gitignore.template`) | Present in both brains | |
 | `wiki/{index,log,overview}.md`, `sources/`, `qa/` | Present in both brains | |
 | `raw-sources/{articles,pdfs,personal}/` | Present in both brains | |
-| `.claude/skills/` — 6 subdirs | brain-ingest, brain-remember, brain-search, brain-refresh, brain-rebuild, lint | |
-| `~/.agents/skills/brain-{ingest,remember,search,refresh}/` | Real dirs with SKILL.md + `.csb-version` | |
-| `~/.claude/skills/brain-{ingest,remember,search,refresh}` | Symlinks to `~/.agents/skills/…` | |
-| `csb skills --agent windsurf,codex` | Windsurf symlinks + vault `.agents/skills/{lint,brain-rebuild}` | |
+| `.claude/skills/` — 1 subdir | second-brain (SKILL.md + references/), no retired 1.x skills | |
+| `~/.agents/skills/second-brain/` | Real dir with SKILL.md, references/ and `.csb-version` | |
+| `~/.claude/skills/second-brain` | Symlink to `~/.agents/skills/second-brain` | |
+| `csb skills --agent windsurf,codex` | Windsurf symlink to second-brain, references/ reachable | |
 | `scripts/qmd/{setup,reindex}.ts` | Present in both brains, DB hardcoded to `.qmd/index.sqlite` relative | |
 | `scripts/lint/wiki-lint.js` | Present; `node scripts/lint/wiki-lint.js` prints `0 errors` and exits 0 on the fresh wiki | |
 | `CLAUDE.md`, `AGENTS.md`, `mise.toml`, `package.json` | Present in both brains | |
-| `CLAUDE.md` INDEX_PATH | Relative `INDEX_PATH=.qmd/index.sqlite` (no absolute substitution) | |
+| `.qmd/index.yml`, `scripts/qmd/store.mjs` | Present; qmd's collection config lives in the vault | |
 | No unpatched tokens | No `__QMD_PATH__`, `__CSB_CONFIG__`, `__BRAIN_NAME__` anywhere in vault | |
 | `~/.claude-second-brain/config.toml` | Present with `default = "test-brain-a"` and 2 `[[brains]]` entries | |
-| Global skills (`~/.claude/skills/brain-{ingest,remember,search,refresh}/SKILL.md`) | Present; reference `claude-second-brain path` + `claude-second-brain qmd`; `.csb-version` sidecar matches package version | |
+| Global skill (`~/.claude/skills/second-brain/SKILL.md`) | Present; names the MCP tools, runs no shell commands; `.csb-version` sidecar matches package version | |
 | `csb use <name>` | Rewrites `default = "…"` in config.toml | |
 | `csb path qmd` (positional) | Equal to `csb path --qmd` | |
 | `csb path config` (positional) | Prints `~/.claude-second-brain/config.toml` | |
@@ -247,9 +249,8 @@ $CSB skills --agent goose --copy > /dev/null
 rm -rf ~/.claude-second-brain/test-brain-a
 rm -rf ~/.claude-second-brain/test-brain-b
 rm -f ~/.claude-second-brain/config.toml
-rm -rf ~/.claude/skills/brain-ingest ~/.claude/skills/brain-remember ~/.claude/skills/brain-search ~/.claude/skills/brain-refresh
-rm -rf ~/.agents/skills/brain-ingest ~/.agents/skills/brain-remember ~/.agents/skills/brain-search ~/.agents/skills/brain-refresh
-rm -rf ~/.codeium/windsurf/skills/brain-* ~/.config/goose/skills/brain-*
+rm -rf ~/.claude/skills/second-brain ~/.agents/skills/second-brain
+rm -rf ~/.codeium/windsurf/skills/second-brain ~/.config/goose/skills/second-brain
 rm claude-second-brain-$(node -p "require('./package.json').version").tgz
 
 # Restore backed-up config if it existed
@@ -263,7 +264,7 @@ gh repo delete test-brain-a --yes 2>/dev/null || true
 gh repo delete test-brain-b --yes 2>/dev/null || true
 ```
 
-> **Note:** If the user had pre-existing `brain-ingest` / `brain-remember` / `brain-search` / `brain-refresh` global skills from a real vault, they were overwritten by this test. They need to re-run `npx claude-second-brain` or manually re-scaffold a brain to restore them. The config backup in Step 1 protects their brain registry but not their global skills.
+> **Note:** If the user had a pre-existing `second-brain` global skill (or 1.x `brain-*` skills) from a real vault, this test overwrote or retired them. They need to re-run `npx claude-second-brain` or manually re-scaffold a brain to restore them. The config backup in Step 1 protects their brain registry but not their global skills.
 
 ## What failure means
 
@@ -272,7 +273,8 @@ gh repo delete test-brain-b --yes 2>/dev/null || true
 - **Missing skill dirs** — template copy failed or `.claude/` hidden dir wasn't included; check `npm pack --dry-run` output
 - **`npx` fails to run the bin** — shebang or `bin` field in `package.json` is wrong; check `#!/usr/bin/env node` on line 1 of `bin/create.js`
 - **`__QMD_PATH__` or `__CSB_CONFIG__` still in any file** — those substitutions were removed; any hit means a template file still has a legacy placeholder that should be replaced with a relative path or CLI invocation
-- **Global skills still reference `$QMD_INDEX`** — the old Brain Discovery preamble wasn't dropped; regenerate from the new `template/.claude/skills/brain-*/SKILL.md` sources
+- **second-brain runs shell commands** — a reference file still has a `pnpm`/`npx`/`INDEX_PATH=` line; skills reach brains only through the csb MCP tools
+- **A retired skill (`brain-*`, `lint`) is in the vault** — the template still ships it; it must be removed from `template/.claude/skills/` and listed in `RETIRED_SKILLS` in `bin/env.js`
 - **`.csb-version` missing** — `installGlobalSkills()` didn't write the sidecar; check the sidecar write in `bin/create.js`
 - **`config.toml` missing** — `writeConfig()` not called or failed; check the call at the end of `main()`
 - **`default` changed after second brain was created** — `writeConfig()` upsert logic is overwriting `default`; it should only set `default` when the config file doesn't exist yet

@@ -1,7 +1,7 @@
 // `csb lint`: runs the wiki lint on registered brains or any vault folder.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -15,7 +15,7 @@ function makeVault(dir, broken) {
 }
 
 describe('csb lint', () => {
-  const home = mkdtempSync(join(tmpdir(), 'csb-lint-cli-'))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'csb-lint-cli-')))
   after(() => rmSync(home, { recursive: true, force: true }))
   const root = join(home, '.claude-second-brain')
   const clean = join(root, 'clean')
@@ -60,13 +60,28 @@ describe('csb lint', () => {
     assert.match(run('--path').stderr + run('--path').stdout, /--path requires a folder path/)
   })
 
-  it('runs the vault\'s own `pnpm lint:wiki`, passing --json through', () => {
+  it('runs the vault\'s own `pnpm wiki:lint`, passing --json through', () => {
     const wrapped = join(home, 'wrapped')
+    makeVault(wrapped, false)
+    writeFileSync(join(wrapped, 'package.json'), JSON.stringify({ scripts: { 'wiki:lint': 'node scripts/lint/wiki-lint.js', 'lint:wiki': 'node scripts/lint/wiki-lint.js' } }))
+    const bin = join(home, 'bin')
+    mkdirSync(bin, { recursive: true })
+    const log = join(home, 'pnpm.log')
+    writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\nif [ "$1" = "--version" ]; then echo 10.8.0; exit 0; fi\necho "$PWD $*" >> "${log}"\necho '{"summary":{"errors":0}}'\n`, { mode: 0o755 })
+    const r = spawnSync(process.execPath, [cli, 'lint', '--path', wrapped, '--json'], {
+      env: { ...env, PATH: `${bin}:${process.env.PATH}`, CSB_USE_MISE: '' }, encoding: 'utf8',
+    })
+    assert.equal(r.status, 0, r.stderr)
+    assert.equal(readFileSync(log, 'utf8').trim(), `${wrapped} --silent wiki:lint --json`)
+  })
+
+  it('falls back to `pnpm lint:wiki` in 1.x vaults', () => {
+    const wrapped = join(home, 'wrapped1x')
     makeVault(wrapped, false)
     writeFileSync(join(wrapped, 'package.json'), JSON.stringify({ scripts: { 'lint:wiki': 'node scripts/lint/wiki-lint.js' } }))
     const bin = join(home, 'bin')
     mkdirSync(bin, { recursive: true })
-    const log = join(home, 'pnpm.log')
+    const log = join(home, 'pnpm1x.log')
     writeFileSync(join(bin, 'pnpm'), `#!/bin/sh\nif [ "$1" = "--version" ]; then echo 10.8.0; exit 0; fi\necho "$PWD $*" >> "${log}"\necho '{"summary":{"errors":0}}'\n`, { mode: 0o755 })
     const r = spawnSync(process.execPath, [cli, 'lint', '--path', wrapped, '--json'], {
       env: { ...env, PATH: `${bin}:${process.env.PATH}`, CSB_USE_MISE: '' }, encoding: 'utf8',

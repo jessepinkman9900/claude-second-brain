@@ -5,7 +5,15 @@
   "scripts": {
     "qmd:setup": "tsx scripts/qmd/setup.ts",
     "qmd:reindex": "tsx scripts/qmd/reindex.ts",
-    "lint:wiki": "node scripts/lint/wiki-lint.js"
+    "wiki:lint": "node scripts/lint/wiki-lint.js",
+    "lint:wiki": "node scripts/lint/wiki-lint.js",
+    "page:read": "node scripts/page/read.js",
+    "log:read": "node scripts/log/read.js",
+    "source:check": "node scripts/source/check.js",
+    "source:save": "node scripts/source/save.js",
+    "source:ingest": "node scripts/source/ingest.js",
+    "pages:write": "node scripts/pages/write.js",
+    "conversation:save": "node scripts/conversation/save.js"
   },
   "dependencies": {
     "@tobilu/qmd": "^2.1.0"

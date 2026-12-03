@@ -25,7 +25,9 @@ csb upgrade             # apply it (asks first)
 - **Template files**: `CLAUDE.md`, `AGENTS.md`, every skill in `.claude/skills/`, the vault-local skills in other agents' folders already in the vault (`.agents/skills/`, `.windsurf/skills/`, …), everything in `scripts/`, `package.json`, `pnpm-workspace.yaml` (pnpm's native-build allowlist) and `mise.toml`. Files new in a release, such as a new script, are added.
 - **`.gitignore`**: lines the template has and yours doesn't are appended. Nothing is removed.
 - **Git index**: if git still tracks the qmd index (`.qmd/`, `qmd.sqlite*`) or the per-device Obsidian files (`.obsidian/workspace.json`, `workspace-mobile.json`), they are removed from git with `git rm --cached`. The files stay on disk.
-- **Global skills**: `brain-ingest`, `brain-search` and `brain-refresh` in `~/.agents/skills` are updated if they're from another release, and re-linked for the agents that already have them.
+- **Global skills**: `second-brain` in `~/.agents/skills` is updated if it's from another release, and linked for the agents that already have csb skills.
+- **Retired skills**: skills an earlier release installed that this one replaces (the 1.x `brain-ingest`, `brain-remember`, `brain-search`, `brain-refresh`, `brain-rebuild` and `lint`) are removed from the vault, `~/.agents/skills` and agents' skill folders. Only copies csb installed and you haven't edited are removed; an edited one is kept and listed, and a skill of yours that happens to share a name is never touched.
+- **MCP server**: when a brain or the global skills come from 1.x, `csb` is registered with the agents found on this machine, as `csb mcp install` would, since the `second-brain` skill works through it. Later upgrades leave the registration (and any `--read-only` or `--http` choice) alone.
 
 It never touches `wiki/`, `raw-sources/`, `README.md` or the rest of `.obsidian/`, and it doesn't commit. Review the changes with `git status`, then commit them, or let obsidian-git commit them on its next sync. If `package.json` or `pnpm-workspace.yaml` changed, run `csb exec -- pnpm install`.
 

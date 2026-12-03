@@ -1,6 +1,6 @@
-# LLM Wiki — Schema & Operating Instructions
+# LLM Wiki — Schema
 
-This file governs how Claude Code maintains the personal knowledge wiki in this vault. Read it at the start of every session before doing any wiki work.
+This file is the wiki's schema: what lives where, page types, frontmatter and the rules every agent follows. Read it before doing any wiki work. The step-by-step workflows live in the **second-brain** skill.
 
 ---
 
@@ -89,184 +89,36 @@ updated: YYYY-MM-DD
 
 ---
 
-## Ingest Workflow
+## How to Work on the Wiki
 
-Run this workflow whenever the user adds a new source. Do not skip steps.
+Use the **csb** MCP tools for every read and write, and the **second-brain** skill for the steps of each job (ingest a source, remember a conversation, answer from the wiki, health-check it). The tools check paths, frontmatter, secrets and `base_hash`, add index lines for new pages, append the log entry and commit each change on its own, so you never edit `wiki/log.md`, the index's new-page lines or git by hand.
 
-**Step 0 — Check the log**
-- `wiki/log.md` records what has been ingested. Each ingest entry has a `source:` line with the source's path and a 12-character SHA-256 of its content (see Step 9).
-- For a file: hash it (`shasum -a 256 <file> | cut -c1-12`) and find the latest `source: <path> |` line in the log. For a URL: find the latest line ending `| url: <url>`.
-- No entry: new source, continue. Same hash (or any match, for a URL): already ingested, tell the user and stop. Different hash: the file changed, ingest it as an update.
-- If the user says "force" or "reingest", ingest as an update even when unchanged.
-- An update reuses the existing `wiki/sources/` page from the log entry, revises it and the pages it touched, and logs a `reingest` entry.
-- "Ingest everything new" runs this check over every file in `raw-sources/` and ingests the new and changed ones one at a time.
+| Job | Tools |
+|-----|-------|
+| Answer from the wiki | `search_pages`, `read_page` (cite `[[wiki/page]]`); file a notable answer with `write_pages` (`kind: query`) |
+| Ingest a source | `check_source` first, then `ingest_source` with the summary page and every page it touches |
+| Remember a conversation | `save_conversation` (with `pages` for the topic pages it updates) |
+| Health-check | `lint_wiki`, then `write_pages` (`kind: lint`) for the fixes |
+| Anything else | `read_page`, then `write_pages` with the page's `hash` as `base_hash` |
 
-**Step 1 — Read the source**
-- If URL: fetch the full content and save it as a new file in `raw-sources/articles/[slug].md`, with `source_url`, `title` and `fetched` frontmatter, so the original survives. Never overwrite an existing file there; add the date to the name instead. Then ingest that file.
-- If file in `raw-sources/`: read it with the Read tool.
-- If pasted text: treat as the source.
-
-**Step 2 — Discuss with the user**
-- Summarize the source in 3-5 bullets.
-- Ask: what aspects matter most? Anything to emphasize or skip?
-- Let the user's response shape which topics get deep treatment.
-
-**Step 3 — Create source summary page**
-- File: `wiki/sources/[slug].md`
-- Sections: title, author/date, one-paragraph abstract, key claims (bulleted), notable quotes (max 3), your synthesis note, links to wiki pages this source touches.
-
-**Step 4 — Update `wiki/index.md`**
-- Add the new source to the Sources section with a one-line description and link.
-
-**Step 5 — Identify affected wiki pages**
-- Run `INDEX_PATH=.qmd/index.sqlite pnpm dlx @tobilu/qmd query -c wiki "<source topic and key claims>"` to surface related existing wiki pages.
-- Also Glob `wiki/*.md` and `wiki/sources/*.md` to ensure completeness.
-- List all pages to create or update.
-
-**Step 6 — Update or create wiki pages**
-- For each affected page: open it, integrate the new information, add `[[wiki/sources/slug]]` to the `sources` frontmatter, update `updated` date.
-- Create new pages for topics/entities that don't have one yet.
-- Keep each page a synthesis, not a copy of the source. Write in your own words with source attributions.
-
-**Step 7 — Flag contradictions**
-- If the new source contradicts anything on an existing wiki page, mark it with the `[!WARNING] Contradiction` callout on the affected page. State both positions and both sources.
-
-**Step 8 — Update `wiki/overview.md`**
-- Only if the source shifts the high-level synthesis or introduces a significant new theme.
-- Otherwise skip.
-
-**Step 9 — Append to log**
-- Append an entry to `wiki/log.md` using this format:
-  ```
-  ## [YYYY-MM-DD] ingest | Source Title
-
-  [[wiki/sources/slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
-  source: raw-sources/articles/my-article.md | hash: 1a2b3c4d5e6f
-  ```
-- Use `reingest` instead of `ingest` for an update. Add ` | url: <url>` to the `source:` line for a saved web page. For pasted text write `source: pasted | hash: -`.
-
-**Step 10 — Commit**
-- If the vault is a git repo, commit just this ingest: `git add -- wiki <source file>` then `git commit -m "ingest: Source Title" -- wiki <source file>` (`reingest:` for an update). This makes each ingest easy to review or undo with `git revert`.
-- Don't push; obsidian-git or the user does that.
-
----
-
-## Query Workflow
-
-Run this workflow when the user asks a question against the wiki.
-
-**Step 1 — Search the wiki**
-- Run `INDEX_PATH=.qmd/index.sqlite pnpm dlx @tobilu/qmd query -c wiki "<question>"` to surface semantically relevant pages.
-- Read `wiki/index.md` to confirm coverage and catch any pages qmd didn't surface.
-- Read the 2-5 most relevant pages fully.
-
-**Step 2 — Synthesize an answer**
-- Write the answer with inline `[[wiki/page]]` citations.
-- Be clear about confidence level. Flag gaps with "The wiki doesn't have coverage on X."
-
-**Step 3 — Offer to file**
-- If the answer draws together multiple pages in a novel way, ask: "This answer synthesizes several pages in a useful way — want me to file it as a Q&A page?"
-- If yes: create `wiki/qa/[slug].md`, add to `wiki/index.md` Q&A section, and cross-link from the relevant topic pages.
-
-**Step 4 — Log (optional)**
-- For significant queries that reveal new understanding, append to `wiki/log.md`:
-  ```
-  ## [YYYY-MM-DD] query | Brief question summary
-
-  Filed as: [[wiki/qa/slug]] (or "not filed")
-  ```
-
----
-
-## Remember Workflow
-
-Run this workflow when the user asks to remember something from the current conversation ("remember this", `/brain-remember`). The conversation is the source; everything else follows the Ingest Workflow.
-
-1. **Gather** decisions (with why and what was ruled out), learnings, stable facts and open questions from the conversation. Skip narration and anything obvious from code or git history. Never capture secrets.
-2. **Confirm** the list with the user before writing.
-3. **Create** `wiki/sources/conversation-YYYY-MM-DD-[slug].md` (`type: source-summary`, tag `conversation`) with context (date, repo or directory), abstract, and Decisions / Learnings / Facts / Open questions sections.
-4. **Integrate** as in Ingest steps 4-7: index entry, qmd search for affected pages, update or create topic and entity pages, flag contradictions.
-5. **Log** to `wiki/log.md`:
-   ```
-   ## [YYYY-MM-DD] remember | Subject
-
-   [[wiki/sources/conversation-YYYY-MM-DD-slug]] | Pages touched: [[wiki/page1]], [[wiki/page2]], ...
-   source: conversation | hash: -
-   ```
-6. **Commit** as in Ingest step 10, with `git add -- wiki` and the subject `remember: Subject`. Don't push.
-
----
-
-## Lint Workflow
-
-Run this workflow periodically or when the user asks to "health-check the wiki."
-
-Start by running the deterministic lint script from the vault root:
-
-```bash
-node scripts/lint/wiki-lint.js --json
-```
-
-It needs no install (plain Node; `pnpm lint:wiki` runs the same thing with a readable report) and reports broken links, orphan pages, missing or invalid frontmatter, bare-name links that should use the full `[[wiki/...]]` path, contradiction callouts, and the broken link targets grouped as missing pages. Use its output for checks 1, 2, 4 and 5 instead of reading every page; read pages only to fix what it found and for checks 3 and 6. It exits 1 when it finds errors.
-
-Check for each of the following and report findings:
-
-1. **Orphan pages** — wiki pages with no inbound `[[links]]` from other wiki pages.
-   - Fix: add links from relevant topic pages, or note they may be stubs to delete.
-
-2. **Unresolved contradictions** — pages with `[!WARNING] Contradiction` callouts that haven't been resolved.
-   - Fix: flag to user; determine if new sources could resolve them.
-
-3. **Stale claims** — claims on older pages that newer sources have superseded.
-   - Fix: update the claim, update the source attribution.
-
-4. **Missing pages** — concepts or entities mentioned frequently (via `[[links]]`) that lack their own page.
-   - Fix: create stub pages and queue for future ingestion.
-
-5. **Broken links** — `[[wikilinks]]` pointing to files that don't exist.
-   - Fix: create the missing page or correct the link.
-
-6. **Data gaps** — important topics in the wiki that lack source coverage.
-   - Report: suggest specific sources or web searches to fill the gap.
-
-After checking, produce a lint report with: issues found, fixes applied, and a "next sources to investigate" list. Append to `wiki/log.md`:
-```
-## [YYYY-MM-DD] lint | Lint run
-
-N issues found, N fixed. [Brief summary of notable findings.]
-```
+Without the MCP server, the same operations are vault scripts that take JSON on stdin: `pnpm page:read`, `pnpm source:check`, `pnpm source:ingest`, `pnpm conversation:save`, `pnpm pages:write`, `pnpm log:read`, `pnpm wiki:lint` (each has `--help`), or the `csb` CLI twins (`csb read`, `csb ingest-source`, …).
 
 ---
 
 ## Hard Rules
 
-1. **Never modify anything in `raw-sources/`**. These are immutable raw inputs. The only write allowed there is saving a fetched URL as a new file during ingest.
+1. **Never modify anything in `raw-sources/`**. These are immutable raw inputs. The only write allowed there is saving a new source (`save_source` / `ingest_source` do it, never overwriting).
 2. **Never touch existing vault files** (daily-notes, misc, ideas, root-level .md files, .obsidian/). The wiki lives only in `wiki/`.
-3. **Always append to `wiki/log.md`** — never overwrite it.
+3. **`wiki/log.md` is append-only and tool-written** — every write tool appends its own entry. Never edit or overwrite it.
 4. **One source summary per ingested source** in `wiki/sources/`. Never merge two sources into one summary page.
 5. **Every wiki page must have frontmatter** with at least `type` and `updated`.
 6. **Cross-link aggressively** — if you mention a topic or entity that has (or should have) a wiki page, link it with `[[wiki/page]]`.
 7. **Write synthesis, not transcription**. Wiki pages should reflect integrated understanding, not copied excerpts.
+8. **Never write secrets** (keys, tokens, passwords) into a page. The tools refuse them.
+9. **Write through the tools**, so every change is checked, logged and committed on its own.
 
 ---
 
-## Search Tool
+## Search Index
 
-This vault uses **qmd** (`pnpm dlx @tobilu/qmd`) for local semantic and full-text search.
-Collections and contexts are registered via `pnpm qmd:setup` and stored at `.qmd/index.sqlite` (gitignored, relative to vault root).
-
-Key commands (run from the vault root):
-
-| Command | Use |
-|---------|-----|
-| `INDEX_PATH=.qmd/index.sqlite pnpm dlx @tobilu/qmd query -c wiki "<question>"` | Hybrid search — best for topic discovery |
-| `INDEX_PATH=.qmd/index.sqlite pnpm dlx @tobilu/qmd search -c wiki "<terms>"` | Fast keyword search (BM25, no LLM) |
-| `INDEX_PATH=.qmd/index.sqlite pnpm dlx @tobilu/qmd vsearch -c wiki "<question>"` | Pure vector/semantic search |
-
-Add `--json` for structured output. Omit `-c wiki` to search all collections (wiki, raw-sources, human, daily-notes).
-
-**Re-indexing:** After a bulk ingest session run:
-```bash
-pnpm qmd:reindex
-```
-Do NOT re-index after every single file edit.
+Search uses **qmd** over two collections, `wiki` and `raw-sources`, kept in `.qmd/` at the vault root (gitignored: each device builds its own). The write tools keep it current after every change. `search_pages` (or `csb search`) runs keyword, semantic or hybrid search; `csb reindex` refreshes embeddings after edits made outside the tools, and `csb rebuild` rebuilds the index from scratch.

@@ -1,5 +1,5 @@
 ---
-description: "Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, and run csb doctor."
+description: "Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, run a local MCP server, and run csb doctor."
 ---
 
 # Commands
@@ -52,18 +52,22 @@ csb ls
 ## Available commands
 
 - [`csb create [<name>]`](/cli/create): Create a new brain. Interactive unless you pass a name and flags. `csb <name>` is a shortcut.
-- [`csb ls`](/cli/ls): List all registered brains. The default brain is marked with `*`.
+- [`csb ls [--json]`](/cli/ls): List all registered brains. The default brain is marked with `*`.
 - [`csb use <name>`](/cli/use): Set the default brain.
 - [`csb rm [<name>…]`](/cli/rm): Delete one or more brains, and optionally their remotes.
 - [`csb path [qmd|config|root]`](/cli/path): Print a path for the default (or named) brain.
 - [`csb qmd <qmd args…>`](/cli/qmd): Run `qmd` against the default (or named) brain.
 - [`csb exec -- <cmd…>`](/cli/exec): Run a command inside the default (or named) brain's directory.
-- [`csb skills`](/cli/skills): Install or update the wiki skills for any agent (Claude Code, Codex, Cursor, Copilot, …).
+- [`csb skills`](/cli/skills): Install or update the second-brain skill for any agent (Claude Code, Codex, Cursor, Copilot, …).
 - [`csb git-token [<name>]`](/cli/git-token): Renew the git push/pull token for a [Cloudflare Artifacts](/remotes/cloudflare-artifacts) brain.
 - [`csb lint [<name>…] [--path <dir>]`](/cli/lint): Check one or more brains, or any vault folder, for broken links, orphans and bad frontmatter.
 - [`csb reindex [<name>…] [--path <dir>]`](/cli/reindex): Refresh the qmd search index for one or more brains, or any vault folder.
+- [`csb rebuild [<name>…] [--yes]`](/cli/rebuild): Delete a brain's search index and build it again from scratch.
+- [`csb search <query…>`](/cli/search): Search every brain, or one, with keyword, semantic or hybrid search.
+- [`csb read`, `log`, `check-source`, `save-source`, `write-pages`, `ingest-source`, `save-conversation`](/cli/wiki): CLI twins of the MCP tools, JSON in and out.
 - [`csb upgrade [<name>…]`](/cli/upgrade): Update existing brains (schema, vault skills, qmd scripts, `.gitignore`) to this release, keeping your edits.
-- [`csb doctor`](/cli/doctor): Verify your setup and suggest fixes.
+- [`csb mcp <command>`](/cli/mcp): Run a local MCP server (12 tools: search, read, ingest, remember, lint, …) over your brains, over stdio or as a background HTTP service (`start`, `stop`, `status`), and register it with Claude Code, Codex, Claude Desktop and Cursor.
+- [`csb doctor [--json]`](/cli/doctor): Verify your setup and suggest fixes.
 
 `ls` is also available as `list`, `rm` as `remove`, and `use` as `default` or `switch`.
 
@@ -89,6 +93,7 @@ csb help qmd
 | `CSB_SKIP_SKILL_UPDATES` | Set to `1` to update outdated global skills without prompting. |
 | `CLOUDFLARE_API_TOKEN` | API token with Artifacts Read and Edit. Used instead of your `wrangler` login. |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account to use when your login can see more than one. |
+| `CSB_MCP_PORT` | Port for the [`csb mcp`](/cli/mcp) HTTP server. Default `7878`. |
 | `CLAUDE_CONFIG_DIR` | Where Claude Code reads its config. Skills for Claude Code go in its `skills/` folder. |
 
 ## Exit status

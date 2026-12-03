@@ -2,7 +2,7 @@
 // A fake pnpm on PATH records each call instead of downloading models.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, existsSync, realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, beforeEach, describe, it } from 'node:test'
@@ -10,7 +10,7 @@ import { after, beforeEach, describe, it } from 'node:test'
 const cli = resolve('bin/create.js')
 
 describe('csb reindex', () => {
-  const home = mkdtempSync(join(tmpdir(), 'csb-reindex-'))
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'csb-reindex-')))
   after(() => rmSync(home, { recursive: true, force: true }))
   const root = join(home, '.claude-second-brain')
   const vault = (dir, { deps = true } = {}) => {

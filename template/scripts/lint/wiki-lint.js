@@ -8,137 +8,52 @@
  *                    `[[wiki/...]]` path CLAUDE.md asks for (warning)
  *   - contradiction  `[!WARNING] Contradiction` callouts still on a page (info)
  *
- * The /lint skill runs this first and uses its output for the mechanical checks,
+ * The lint_wiki MCP tool (and the second-brain skill's lint job) runs this first and uses its output for the mechanical checks,
  * so the agent only reads pages for the judgment calls (stale claims, data gaps).
  * No dependencies: plain Node 22.
  *
  * Run from vault root:
- *   pnpm lint:wiki            human-readable report
- *   pnpm lint:wiki --json     machine-readable report (for agents)
+ *   pnpm wiki:lint            human-readable report
+ *   pnpm wiki:lint --json     machine-readable report (for agents)
  *   node scripts/lint/wiki-lint.js --vault /path/to/vault
  *
  * Exits 1 when there are errors, 0 otherwise (warnings and info don't fail).
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs"
-import { dirname, join, relative, sep } from "node:path"
+import { existsSync, readFileSync, realpathSync, statSync } from "node:fs"
+import { dirname, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { extractLinks, frontmatterProblems, linkResolver, PAGE_TYPES } from "../lib/frontmatter.js"
+import { walk } from "../lib/paths.js"
 
-export const PAGE_TYPES = ["overview", "topic", "entity", "source-summary", "qa", "admin"]
+export { PAGE_TYPES, extractLinks }
+export { parseFrontmatter } from "../lib/frontmatter.js"
+export const CHECKS = ["broken-link", "frontmatter", "orphan", "short-link", "contradiction"]
 
 // Pages that are expected to have no inbound links.
 const ORPHAN_EXEMPT = new Set(["wiki/index.md", "wiki/log.md", "wiki/overview.md"])
 // The log links every page it touched, so its links don't stop a page being an orphan.
 const NOT_INBOUND = new Set(["wiki/log.md"])
-const SKIP_DIRS = new Set(["node_modules", ".git", ".obsidian", ".qmd", ".trash"])
 
-const toPosix = p => p.split(sep).join("/")
-
-function walk(dir, root, out = []) {
-  let entries
-  try {
-    entries = readdirSync(dir, { withFileTypes: true })
-  } catch {
-    return out
-  }
-  for (const e of entries) {
-    if (e.isDirectory()) {
-      if (SKIP_DIRS.has(e.name) || e.name.startsWith(".")) continue
-      walk(join(dir, e.name), root, out)
-    } else if (e.isFile()) {
-      out.push(toPosix(relative(root, join(dir, e.name))))
-    }
-  }
-  return out
-}
-
-function isValidDate(s) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false
-  const d = new Date(`${s}T00:00:00Z`)
-  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s
-}
-
-/** Minimal frontmatter reader: top-level `key: value` pairs only. */
-export function parseFrontmatter(text) {
-  const lines = text.split(/\r?\n/)
-  if (lines[0]?.trim() !== "---") return null
-  const end = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)\s*$/.test(l))
-  if (end === -1) return null
-  const fields = {}
-  for (const line of lines.slice(1, end)) {
-    const m = line.match(/^([A-Za-z_][\w-]*):\s*(.*)$/)
-    if (!m) continue
-    let v = m[2].replace(/\s+#.*$/, "").trim()
-    if (/^(["']).*\1$/.test(v)) v = v.slice(1, -1)
-    fields[m[1]] = v
-  }
-  return { fields, endLine: end + 1 }
-}
-
-/** All wikilinks in a page, with 1-based line numbers. Skips fenced and inline code. */
-export function extractLinks(text) {
-  const links = []
-  let fence = null
-  text.split(/\r?\n/).forEach((line, i) => {
-    const f = line.match(/^\s*(`{3,}|~{3,})/)
-    if (f) {
-      if (!fence) fence = f[1][0]
-      else if (f[1][0] === fence) fence = null
-      return
-    }
-    if (fence) return
-    const code = line.replace(/`[^`]*`/g, "")
-    for (const m of code.matchAll(/!?\[\[([^\]\n]+?)\]\]/g)) {
-      const raw = m[1]
-      const target = raw.split(/\\?\|/)[0].split("#")[0].split("^")[0].trim()
-      if (!target) continue // [[#heading]] links to the same page
-      links.push({ raw: m[0], target, line: i + 1 })
-    }
-  })
-  return links
-}
-
-function resolver(files) {
-  const all = new Set(files)
-  return target => {
-    const t = target.replace(/^\/+/, "").replace(/^\.\//, "")
-    if (all.has(t) || all.has(`${t}.md`)) return { path: all.has(t) ? t : `${t}.md`, exact: true }
-    // Obsidian also resolves a bare or partial name by file name.
-    const tail = t.toLowerCase()
-    const hit = files.find(f => {
-      const lf = f.toLowerCase()
-      return lf === `${tail}.md` || lf.endsWith(`/${tail}.md`) || lf.endsWith(`/${tail}`)
-    })
-    return hit ? { path: hit, exact: false } : null
-  }
-}
-
-export function lintVault(vault) {
+/**
+ * Lint every page under wiki/. `checks` limits which checks are reported;
+ * `only` limits issues to those pages (the write tools lint what they touched).
+ */
+export function lintVault(vault, { checks = CHECKS, only = null } = {}) {
   const wikiDir = join(vault, "wiki")
   if (!existsSync(wikiDir) || !statSync(wikiDir).isDirectory())
     throw new Error(`no wiki/ directory in ${vault}`)
 
-  const files = walk(vault, vault)
+  const files = walk(vault)
   const pages = files.filter(f => f.startsWith("wiki/") && f.endsWith(".md")).sort()
-  const resolve = resolver(files)
+  const resolve = linkResolver(files)
   const issues = []
   const inbound = new Map(pages.map(p => [p, 0]))
 
   for (const page of pages) {
     const text = readFileSync(join(vault, page), "utf8")
 
-    const fm = parseFrontmatter(text)
-    if (!fm) {
-      issues.push({ check: "frontmatter", severity: "error", page, line: 1, message: "missing frontmatter (needs at least `type` and `updated`)" })
-    } else {
-      const { type, updated } = fm.fields
-      if (!type) issues.push({ check: "frontmatter", severity: "error", page, line: 1, message: "frontmatter has no `type`" })
-      else if (!PAGE_TYPES.includes(type))
-        issues.push({ check: "frontmatter", severity: "error", page, line: 1, message: `invalid type "${type}" (expected one of: ${PAGE_TYPES.join(", ")})` })
-      if (!updated) issues.push({ check: "frontmatter", severity: "error", page, line: 1, message: "frontmatter has no `updated` date" })
-      else if (!isValidDate(updated))
-        issues.push({ check: "frontmatter", severity: "error", page, line: 1, message: `invalid updated date "${updated}" (expected YYYY-MM-DD)` })
-    }
+    for (const message of frontmatterProblems(text)) issues.push({ check: "frontmatter", severity: "error", page, line: 1, message })
 
     const seen = new Set()
     for (const link of extractLinks(text)) {
@@ -173,13 +88,16 @@ export function lintVault(vault) {
     if (!missing[i.target].from.includes(i.page)) missing[i.target].from.push(i.page)
   }
 
-  const count = s => issues.filter(i => i.severity === s).length
+  const kept = issues.filter(i => checks.includes(i.check) && (!only || only.includes(i.page)))
+  const count = s => kept.filter(i => i.severity === s).length
   return {
     vault,
     pages: pages.length,
     summary: { errors: count("error"), warnings: count("warning"), info: count("info") },
-    issues,
-    missingPages: Object.values(missing).sort((a, b) => b.count - a.count || a.target.localeCompare(b.target)),
+    issues: kept,
+    missing_pages: checks.includes("broken-link")
+      ? Object.values(missing).filter(m => !only || m.from.some(p => only.includes(p))).sort((a, b) => b.count - a.count || a.target.localeCompare(b.target))
+      : [],
   }
 }
 
@@ -191,9 +109,9 @@ function formatText(r) {
     out.push("", `${sev.toUpperCase()}S (${list.length})`)
     for (const i of list) out.push(`  ${i.check.padEnd(13)} ${i.page}${i.line ? `:${i.line}` : ""}  ${i.message}`)
   }
-  if (r.missingPages.length) {
+  if (r.missing_pages.length) {
     out.push("", "MISSING PAGES (broken link targets, most-linked first)")
-    for (const m of r.missingPages) out.push(`  ${m.target}  (${m.count} link${m.count === 1 ? "" : "s"} from ${m.from.join(", ")})`)
+    for (const m of r.missing_pages) out.push(`  ${m.target}  (${m.count} link${m.count === 1 ? "" : "s"} from ${m.from.join(", ")})`)
   }
   const { errors, warnings, info } = r.summary
   out.push("", `${errors} error${errors === 1 ? "" : "s"}, ${warnings} warning${warnings === 1 ? "" : "s"}, ${info} info`)
@@ -204,11 +122,12 @@ const HELP = `wiki-lint: check the wiki for broken links, orphans and bad frontm
 
 Usage:
   node scripts/lint/wiki-lint.js [--json] [--vault <path>]
-  pnpm lint:wiki [--json]
+  pnpm wiki:lint [--json]       (pnpm lint:wiki is the same, kept for 1.x)
   csb lint [<name>…] [--path <dir>] [--all] [--json]   (from any directory)
 
 Options:
-  --json            print a JSON report (summary, issues, missingPages)
+  --json            print a JSON report (summary, issues, missing_pages)
+  --checks <list>   only these checks, comma-separated (default: all)
   --vault <path>    vault to check (default: the vault this script lives in)
   -h, --help        show this help
 
@@ -224,11 +143,17 @@ Exit codes: 0 no errors, 1 errors found, 2 bad usage or no wiki/ directory.`
 function main(argv) {
   let vault = join(dirname(fileURLToPath(import.meta.url)), "../..")
   let json = false
+  let checks = CHECKS
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
     if (a === "--json") json = true
     else if (a === "--vault") vault = argv[++i]
     else if (a.startsWith("--vault=")) vault = a.slice(8)
+    else if (a === "--checks" || a.startsWith("--checks=")) {
+      checks = (a.includes("=") ? a.slice(9) : argv[++i] || "").split(",").map(s => s.trim()).filter(Boolean)
+      const bad = checks.filter(c => !CHECKS.includes(c))
+      if (bad.length || !checks.length) { console.error(`wiki-lint: unknown check ${bad.join(", ")} (use: ${CHECKS.join(", ")})`); return 2 }
+    }
     else if (a === "-h" || a === "--help") {
       console.log(HELP)
       return 0
@@ -239,7 +164,7 @@ function main(argv) {
   }
   let report
   try {
-    report = lintVault(vault)
+    report = lintVault(vault, { checks })
   } catch (err) {
     console.error(`wiki-lint: ${err.message}`)
     return 2
@@ -248,4 +173,6 @@ function main(argv) {
   return report.summary.errors ? 1 : 0
 }
 
-if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) process.exitCode = main(process.argv.slice(2))
+// Real paths on both sides: argv[1] keeps symlinks (macOS /var -> /private/var), import.meta.url doesn't.
+const real = p => { try { return realpathSync(p) } catch { return p } }
+if (process.argv[1] && real(fileURLToPath(import.meta.url)) === real(process.argv[1])) process.exitCode = main(process.argv.slice(2))

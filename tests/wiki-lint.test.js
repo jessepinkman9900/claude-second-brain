@@ -58,7 +58,7 @@ describe('wiki-lint', () => {
       'wiki/kafka.md:6 wiki/raft',
       'wiki/sources/kafka-paper.md:5 wiki/raft',
     ])
-    assert.deepEqual(report.missingPages, [
+    assert.deepEqual(report.missing_pages, [
       { target: 'wiki/raft', count: 2, from: ['wiki/kafka.md', 'wiki/sources/kafka-paper.md'] },
     ])
   })

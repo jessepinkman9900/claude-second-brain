@@ -14,7 +14,7 @@ import { FlowDiagram } from '../../components/FlowDiagram'
 
 ```
 ┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│ Drop in a source │    │ /brain-ingest    │    │ Wiki grows       │
+│ Drop in a source │    │ ingest_source    │    │ Wiki grows       │
 │                  │    │                  │    │                  │
 │ · article        │───▶│ reads + extracts │───▶│ · cross-linked   │
 │ · PDF            │    │ key knowledge    │    │ · contradictions │
@@ -23,7 +23,7 @@ import { FlowDiagram } from '../../components/FlowDiagram'
 └──────────────────┘    └──────────────────┘    └──────────────────┘
 ```
 
-Query it anytime with `/brain-search`. Get answers with inline `[[wiki/page]]` citations, not a list of files.
+Ask it anything, from any agent with the [second-brain skill](/skills/second-brain) or the [csb MCP server](/cli/mcp). Get answers with inline `[[wiki/page]]` citations, not a list of files.
 
 ## Directory layout
 

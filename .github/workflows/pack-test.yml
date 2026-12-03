@@ -31,9 +31,14 @@ jobs:
       - name: Scaffold via npx
         run: |
           VERSION=$(node -p "require('./package.json').version")
-          npx -y "claude-second-brain-${VERSION}.tgz" test-vault
+          npx -y "claude-second-brain-${VERSION}.tgz" test-vault --yes
 
       - name: Verify scaffold
+        env:
+          GIT_AUTHOR_NAME: pack-test
+          GIT_AUTHOR_EMAIL: pack-test@example.com
+          GIT_COMMITTER_NAME: pack-test
+          GIT_COMMITTER_EMAIL: pack-test@example.com
         run: |
           set -e
           fail=0
@@ -59,15 +64,20 @@ jobs:
           check "raw-sources/articles/"                    "$VAULT/raw-sources/articles"
           check "raw-sources/pdfs/"                        "$VAULT/raw-sources/pdfs"
           check "raw-sources/personal/"                    "$VAULT/raw-sources/personal"
-          check ".claude/skills/brain-ingest"              "$VAULT/.claude/skills/brain-ingest"
-          check ".claude/skills/brain-remember"            "$VAULT/.claude/skills/brain-remember"
-          check ".claude/skills/brain-search"              "$VAULT/.claude/skills/brain-search"
-          check ".claude/skills/brain-refresh"             "$VAULT/.claude/skills/brain-refresh"
-          check ".claude/skills/brain-rebuild"             "$VAULT/.claude/skills/brain-rebuild"
-          check ".claude/skills/lint"                      "$VAULT/.claude/skills/lint"
+          check ".claude/skills/second-brain/SKILL.md"     "$VAULT/.claude/skills/second-brain/SKILL.md"
+          for ref in ask ingest remember lint; do
+            check ".claude/skills/second-brain/references/$ref.md" "$VAULT/.claude/skills/second-brain/references/$ref.md"
+          done
+          for old in brain-ingest brain-remember brain-search brain-refresh brain-rebuild lint; do
+            if [ -e "$VAULT/.claude/skills/$old" ]; then echo "FAIL: retired skill $old shipped"; fail=1; fi
+          done
           check "scripts/qmd/setup.ts"                     "$VAULT/scripts/qmd/setup.ts"
           check "scripts/qmd/reindex.ts"                   "$VAULT/scripts/qmd/reindex.ts"
+          check "scripts/qmd/store.mjs"                    "$VAULT/scripts/qmd/store.mjs"
           check "scripts/lint/wiki-lint.js"                "$VAULT/scripts/lint/wiki-lint.js"
+          for script in page/read log/read source/check source/save source/ingest pages/write conversation/save; do
+            check "scripts/$script.js"                     "$VAULT/scripts/$script.js"
+          done
           # The fresh wiki must lint clean.
           if (cd "$VAULT" && node scripts/lint/wiki-lint.js > /dev/null); then
             echo "PASS: wiki-lint passes on a fresh vault"
@@ -81,25 +91,19 @@ jobs:
           check "mise.toml"                                "$VAULT/mise.toml"
           check ".csb/manifest.json (baseline for csb upgrade)" "$VAULT/.csb/manifest.json"
           check ".qmd/index.sqlite (qmd:setup succeeded)"  "$VAULT/.qmd/index.sqlite"
+          check ".qmd/index.yml (collections config)"      "$VAULT/.qmd/index.yml"
           check "~/.claude-second-brain/config.toml"            "$HOME/.claude-second-brain/config.toml"
-          check "~/.claude/skills/brain-ingest/SKILL.md"        "$HOME/.claude/skills/brain-ingest/SKILL.md"
-          check "~/.claude/skills/brain-remember/SKILL.md"      "$HOME/.claude/skills/brain-remember/SKILL.md"
-          check "~/.claude/skills/brain-search/SKILL.md"        "$HOME/.claude/skills/brain-search/SKILL.md"
-          check "~/.claude/skills/brain-refresh/SKILL.md"       "$HOME/.claude/skills/brain-refresh/SKILL.md"
-          check "~/.claude/skills/brain-ingest/.csb-version"    "$HOME/.claude/skills/brain-ingest/.csb-version"
-          check "~/.claude/skills/brain-remember/.csb-version"  "$HOME/.claude/skills/brain-remember/.csb-version"
-          check "~/.claude/skills/brain-search/.csb-version"    "$HOME/.claude/skills/brain-search/.csb-version"
-          check "~/.claude/skills/brain-refresh/.csb-version"   "$HOME/.claude/skills/brain-refresh/.csb-version"
-          # Multi-agent layout: canonical copy in ~/.agents/skills, Claude Code symlinks to it
-          for skill in brain-ingest brain-remember brain-search brain-refresh; do
-            check "~/.agents/skills/$skill/SKILL.md"       "$HOME/.agents/skills/$skill/SKILL.md"
-            check "~/.agents/skills/$skill/.csb-version"   "$HOME/.agents/skills/$skill/.csb-version"
-            if [ -L "$HOME/.claude/skills/$skill" ]; then
-              echo "PASS: ~/.claude/skills/$skill is a symlink"
-            else
-              echo "FAIL: ~/.claude/skills/$skill is not a symlink"; fail=1
-            fi
-          done
+          check "~/.claude/skills/second-brain/SKILL.md"        "$HOME/.claude/skills/second-brain/SKILL.md"
+          check "~/.claude/skills/second-brain/.csb-version"    "$HOME/.claude/skills/second-brain/.csb-version"
+          # Multi-agent layout: the whole skill folder in ~/.agents/skills, Claude Code symlinks to it
+          check "~/.agents/skills/second-brain/SKILL.md"        "$HOME/.agents/skills/second-brain/SKILL.md"
+          check "~/.agents/skills/second-brain/.csb-version"    "$HOME/.agents/skills/second-brain/.csb-version"
+          check "~/.agents/skills/second-brain/references/ingest.md" "$HOME/.agents/skills/second-brain/references/ingest.md"
+          if [ -L "$HOME/.claude/skills/second-brain" ]; then
+            echo "PASS: ~/.claude/skills/second-brain is a symlink"
+          else
+            echo "FAIL: ~/.claude/skills/second-brain is not a symlink"; fail=1
+          fi
 
           grep_check() {
             local label="$1"
@@ -125,15 +129,12 @@ jobs:
             fi
           }
 
-          grep_check "CLAUDE.md uses relative INDEX_PATH"      'INDEX_PATH=\.qmd/index\.sqlite' "$VAULT/CLAUDE.md"
-          grep_check "setup.ts DB uses relative .qmd path"     '\.qmd.*index\.sqlite'            "$VAULT/scripts/qmd/setup.ts"
+          grep_check "CLAUDE.md points at the csb MCP tools"   'search_pages'                    "$VAULT/CLAUDE.md"
+          grep_check "store.mjs keeps the index in .qmd"       '\.qmd.*index\.sqlite'            "$VAULT/scripts/qmd/store.mjs"
           grep_check "config.toml uses default field"          '^default = '                     "$HOME/.claude-second-brain/config.toml"
-          for skill in brain-ingest brain-remember brain-search brain-refresh; do
-            grep_check   "global $skill uses claude-second-brain path" 'claude-second-brain path'                        "$HOME/.claude/skills/$skill/SKILL.md"
-            grep_check   "global $skill uses claude-second-brain qmd"  'claude-second-brain qmd'                         "$HOME/.claude/skills/$skill/SKILL.md"
-            absent_check "global $skill has no legacy QMD_INDEX"       'INDEX_PATH=\$QMD_INDEX'                          "$HOME/.claude/skills/$skill/SKILL.md"
-            absent_check "global $skill has no unpatched tokens"       '__QMD_PATH__\|__CSB_CONFIG__'                    "$HOME/.claude/skills/$skill/SKILL.md"
-          done
+          grep_check   "second-brain uses the MCP tools"        'ingest_source'                   "$HOME/.claude/skills/second-brain/references/ingest.md"
+          absent_check "second-brain runs no shell commands"     'npx @tobilu\|pnpm \|INDEX_PATH='       "$HOME/.claude/skills/second-brain/SKILL.md"
+          absent_check "second-brain has no unpatched tokens"    '__QMD_PATH__\|__CSB_CONFIG__'    "$HOME/.claude/skills/second-brain/SKILL.md"
 
           # New CLI surface (v1.1+): use, positional path, exec, doctor.
           VERSION=$(node -p "require('./package.json').version")
@@ -172,6 +173,46 @@ jobs:
             echo "FAIL: csb reindex --help"; fail=1
           fi
 
+          # `csb mcp`: background HTTP server lifecycle (stdio is covered by tests/mcp.test.js)
+          if $CSB mcp start --port 7979 && $CSB mcp status | grep -q 'running' \
+             && curl -sf http://127.0.0.1:7979/health | grep -q '"test-vault"' \
+             && $CSB mcp stop && { $CSB mcp status > /dev/null; [ $? -eq 3 ]; }; then
+            echo "PASS: csb mcp start/status/stop"
+          else
+            echo "FAIL: csb mcp start/status/stop"; fail=1; $CSB mcp stop || true
+          fi
+
+          # Write through the CLI twin, then find it with keyword search: the write
+          # updates the index, and the qmd CLI keeps the brain's collections.
+          PAGE='{"kind":"edit","title":"Add pack test page","pages":[{"path":"wiki/zanzibar-pack-test.md","content":"---\ntype: topic\nupdated: 2026-12-01\n---\n# Zanzibar pack test\n\nSee [[wiki/overview]].\n"}]}'
+          if echo "$PAGE" | $CSB write-pages --json | grep -q '"commit"'; then
+            echo "PASS: csb write-pages commits a page"
+          else
+            echo "FAIL: csb write-pages"; fail=1
+          fi
+          if [ "$(git -C "$VAULT" log -1 --format=%s)" = "edit: Add pack test page" ]; then
+            echo "PASS: write-pages commit subject"
+          else
+            echo "FAIL: write-pages commit subject: $(git -C "$VAULT" log -1 --format=%s)"; fail=1
+          fi
+          for i in 1 2; do
+            if $CSB search zanzibar --json | grep -q '"wiki/zanzibar-pack-test.md"'; then
+              echo "PASS: csb search finds the new page (run $i)"
+            else
+              echo "FAIL: csb search didn't find the new page (run $i)"; $CSB search zanzibar --json || true; fail=1
+            fi
+          done
+          if $CSB read wiki/zanzibar-pack-test --json | grep -q '"hash"' && $CSB log --json | grep -q 'Add pack test page'; then
+            echo "PASS: csb read and csb log"
+          else
+            echo "FAIL: csb read / csb log"; fail=1
+          fi
+          if $CSB ls --json | grep -q '"pages": 4' && $CSB doctor --json | grep -q '"ok": true'; then
+            echo "PASS: csb ls --json and csb doctor --json"
+          else
+            echo "FAIL: csb ls --json / csb doctor --json"; fail=1
+          fi
+
           # `csb path qmd` (positional) should match `csb path --qmd` (legacy)
           POS_QMD=$($CSB path qmd 2>/dev/null)
           LEGACY_QMD=$($CSB path --qmd 2>/dev/null)
@@ -202,21 +243,18 @@ jobs:
           fi
 
           # `csb skills` installs for more agents: windsurf (symlink), goose (--copy),
-          # codex (universal: reads ~/.agents/skills; vault-local skills copied to .agents/skills)
+          # codex (universal: reads ~/.agents/skills)
           if $CSB skills --agent windsurf,codex > /dev/null 2>&1; then
             echo "PASS: csb skills --agent windsurf,codex"
           else
             echo "FAIL: csb skills --agent windsurf,codex exited non-zero"; fail=1
           fi
-          check "~/.codeium/windsurf/skills/brain-search/SKILL.md"  "$HOME/.codeium/windsurf/skills/brain-search/SKILL.md"
-          check "vault .agents/skills/lint"                         "$VAULT/.agents/skills/lint/SKILL.md"
-          check "vault .agents/skills/brain-rebuild"                "$VAULT/.agents/skills/brain-rebuild/SKILL.md"
-          check "vault .windsurf/skills/lint"                       "$VAULT/.windsurf/skills/lint/SKILL.md"
+          check "~/.codeium/windsurf/skills/second-brain/references/ask.md" "$HOME/.codeium/windsurf/skills/second-brain/references/ask.md"
           $CSB skills --agent goose --copy > /dev/null 2>&1 || { echo "FAIL: csb skills --agent goose --copy"; fail=1; }
-          if [ -f "$HOME/.config/goose/skills/brain-search/SKILL.md" ] && [ ! -L "$HOME/.config/goose/skills/brain-search" ]; then
-            echo "PASS: --copy writes a real dir for goose"
+          if [ -f "$HOME/.config/goose/skills/second-brain/references/ingest.md" ] && [ ! -L "$HOME/.config/goose/skills/second-brain" ]; then
+            echo "PASS: --copy writes the whole skill folder for goose"
           else
-            echo "FAIL: --copy did not write a real dir at ~/.config/goose/skills/brain-search"; fail=1
+            echo "FAIL: --copy did not write ~/.config/goose/skills/second-brain with its references"; fail=1
           fi
           if $CSB skills --agent not-an-agent > /dev/null 2>&1; then
             echo "FAIL: csb skills accepted an unknown agent"; fail=1

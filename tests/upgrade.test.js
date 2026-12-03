@@ -10,7 +10,7 @@ import { applyUpgrade, planHasChanges, planUpgrade, readManifest } from "../bin/
 
 const TEMPLATE = resolve("template")
 const cli = resolve("bin/create.js")
-const LOCAL = ["brain-rebuild", "lint"]
+const LOCAL = []
 const DIRS = [".claude/skills", ".agents/skills"]
 
 function git(cwd, ...args) {
@@ -19,15 +19,15 @@ function git(cwd, ...args) {
   return r.stdout
 }
 
-// A brain as an older csb release scaffolded it: an old CLAUDE.md and lint
-// skill, the pre-1.3 .gitignore, and the qmd index committed by obsidian-git.
+// A brain as an older csb release scaffolded it: an old CLAUDE.md and
+// second-brain skill, the pre-1.3 .gitignore, and the qmd index committed by obsidian-git.
 function legacyVault(root) {
   const vault = join(root, "vault")
   cpSync(TEMPLATE, vault, { recursive: true })
   renameSync(join(vault, ".gitignore.template"), join(vault, ".gitignore"))
   writeFileSync(join(vault, ".gitignore"), "qmd.sqlite*\nnode_modules\n")
   writeFileSync(join(vault, "CLAUDE.md"), "old schema\n")
-  writeFileSync(join(vault, ".claude/skills/lint/SKILL.md"), "old lint\n")
+  writeFileSync(join(vault, ".claude/skills/second-brain/SKILL.md"), "old skill\n")
   mkdirSync(join(vault, ".qmd"))
   writeFileSync(join(vault, ".qmd/index.sqlite"), "db")
   writeFileSync(join(vault, "wiki/index.md"), "my notes\n")
@@ -53,7 +53,7 @@ test("upgrades a pre-manifest brain without touching edits or notes", async () =
 
     const p1 = plan(vault)
     assert.equal(status(p1, "CLAUDE.md"), "update")
-    assert.equal(status(p1, ".claude/skills/lint/SKILL.md"), "update")
+    assert.equal(status(p1, ".claude/skills/second-brain/SKILL.md"), "update")
     assert.equal(status(p1, "AGENTS.md"), "conflict")
     assert.equal(status(p1, "scripts/qmd/tsconfig.json"), "deleted")
     assert.equal(status(p1, "package.json"), "current")
@@ -64,7 +64,7 @@ test("upgrades a pre-manifest brain without touching edits or notes", async () =
     assert.deepEqual(p1.untrack, [".qmd/index.sqlite"])
 
     const res = await applyUpgrade(p1)
-    assert.deepEqual(res.written.sort(), [".claude/skills/lint/SKILL.md", "CLAUDE.md", "pnpm-workspace.yaml", "scripts/lint/wiki-lint.js"])
+    assert.deepEqual(res.written.sort(), [".claude/skills/second-brain/SKILL.md", "CLAUDE.md", "pnpm-workspace.yaml", "scripts/lint/wiki-lint.js"])
     assert.equal(res.packageChanged, true)
     assert.equal(readFileSync(join(vault, "CLAUDE.md"), "utf8"), readFileSync(join(TEMPLATE, "CLAUDE.md"), "utf8"))
     assert.equal(readFileSync(join(vault, "AGENTS.md"), "utf8"), "my own agents file\n")
@@ -96,27 +96,27 @@ test("uses the manifest to tell edits from old template files on the next releas
     const vault = legacyVault(root)
     await applyUpgrade(plan(vault))
 
-    // Next release changes CLAUDE.md and the lint skill; the user edited lint.
+    // Next release changes CLAUDE.md and the skill; the user edited the skill.
     const next = join(root, "template-next")
     cpSync(TEMPLATE, next, { recursive: true })
     writeFileSync(join(next, "CLAUDE.md"), "schema v10\n")
-    writeFileSync(join(next, ".claude/skills/lint/SKILL.md"), "lint v10\n")
+    writeFileSync(join(next, ".claude/skills/second-brain/SKILL.md"), "skill v10\n")
     writeFileSync(join(next, "pnpm-workspace.yaml"), "onlyBuiltDependencies:\n  - better-sqlite3\n")
     mkdirSync(join(next, "scripts/extra"), { recursive: true })
     writeFileSync(join(next, "scripts/extra/new-tool.js"), "// new in v10\n")
-    writeFileSync(join(vault, ".claude/skills/lint/SKILL.md"), "my lint tweaks\n")
+    writeFileSync(join(vault, ".claude/skills/second-brain/SKILL.md"), "my skill tweaks\n")
 
     const p = plan(vault, next, "10.0.0")
     assert.equal(p.fromVersion, "9.0.0")
     assert.equal(status(p, "CLAUDE.md"), "update")
-    assert.equal(status(p, ".claude/skills/lint/SKILL.md"), "conflict")
+    assert.equal(status(p, ".claude/skills/second-brain/SKILL.md"), "conflict")
     assert.equal(status(p, "pnpm-workspace.yaml"), "update")
     assert.equal(status(p, "scripts/extra/new-tool.js"), "add")
     const res = await applyUpgrade(p)
     assert.equal(res.packageChanged, true)
     assert.ok(existsSync(join(vault, "scripts/extra/new-tool.js")))
     assert.equal(readFileSync(join(vault, "CLAUDE.md"), "utf8"), "schema v10\n")
-    assert.equal(readFileSync(join(vault, ".claude/skills/lint/SKILL.md"), "utf8"), "my lint tweaks\n")
+    assert.equal(readFileSync(join(vault, ".claude/skills/second-brain/SKILL.md"), "utf8"), "my skill tweaks\n")
 
     // A brain upgraded by a newer csb is flagged so an older csb won't downgrade it.
     assert.equal(plan(vault, TEMPLATE, "9.0.0").newerVault, true)
@@ -144,7 +144,7 @@ test("csb upgrade only shows the plan when not run in a terminal without --yes",
     const run = spawnSync(process.execPath, [cli, "upgrade", "--yes"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     assert.equal(run.status, 0, run.stderr)
     assert.equal(readFileSync(join(vault, "CLAUDE.md"), "utf8"), readFileSync(join(TEMPLATE, "CLAUDE.md"), "utf8"))
-    assert.ok(existsSync(join(home, ".agents/skills/brain-ingest/SKILL.md")))
+    assert.ok(existsSync(join(home, ".agents/skills/second-brain/references/ingest.md")))
 
     const again = spawnSync(process.execPath, [cli, "upgrade", "--yes"], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     assert.match(again.stdout, /up to date/)

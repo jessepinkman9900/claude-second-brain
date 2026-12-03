@@ -31,21 +31,23 @@ Needs Node 22+ and an agent that supports [Agent Skills](https://agentskills.io)
 
 1. **Create a brain.** Run `npx claude-second-brain` and answer four prompts.
 2. **Build the search index.** Run `csb reindex`. The first run downloads about 2GB of models, once per machine.
-3. **Add a source.** Save an article to `raw-sources/articles/` and run `/brain-ingest` in your agent.
-4. **Ask.** Run `/brain-search` with a question and get an answer that cites your wiki pages.
+3. **Add a source.** Give your agent a URL, or save an article to `raw-sources/articles/`, and say "ingest this".
+4. **Ask.** "What do I know about…?" gets an answer that cites your wiki pages.
 
 The [setup guide](https://jessepinkman9900.github.io/claude-second-brain/getting-started) covers each prompt, git remotes and Obsidian.
 
 ## Skills
 
-| Skill | What it does |
+One skill, [`second-brain`](https://jessepinkman9900.github.io/claude-second-brain/skills/second-brain), covers everything. It triggers on what you say:
+
+| Say | What it does |
 |---|---|
-| [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) | Read a source and fold it into the wiki |
-| [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) | Save decisions and learnings from the current conversation |
-| [`/brain-search`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) | Answer a question with citations |
-| [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) | Find broken links, orphans and contradictions |
-| [`/brain-refresh`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-refresh) | Re-index after edits |
-| [`/brain-rebuild`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-rebuild) | Redesign the search index (destructive) |
+| "what do I know about…", "search my notes" | Answer a question with citations |
+| "ingest this" (a URL or file), "reingest" | Read a source and fold it into the wiki |
+| "remember this", "note this decision" | Save decisions and learnings from the current conversation |
+| "lint the wiki" | Find broken links, orphans and contradictions |
+
+The skill works through a local [MCP server](https://jessepinkman9900.github.io/claude-second-brain/cli/mcp) (`csb mcp`) whose 12 tools check, log and commit every write. Agents without skills, like Claude Desktop, can use the tools directly.
 
 Works with Claude Code, Codex, Cursor, GitHub Copilot and [11 more agents](https://jessepinkman9900.github.io/claude-second-brain/skills).
 
@@ -67,6 +69,7 @@ csb skills --agent codex,cursor   # install skills for more agents
 csb lint                          # check wikis for broken links and orphans
 csb reindex                       # refresh the qmd search index
 csb upgrade                       # update a brain to this release
+csb mcp install                   # let agents search your brains over MCP
 csb doctor                        # check tools, config and skills
 ```
 

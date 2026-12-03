@@ -1,6 +1,6 @@
 {
   "name": "claude-second-brain",
-  "version": "1.4.0",
+  "version": "2.0.0",
   "description": "The fastest way to start your personal knowledge base (a Karpathy-style LLM wiki) powered by Obsidian, any AI coding agent (Claude Code, Codex, Cursor, Copilot, …), qmd, and git.",
   "keywords": [
     "ai",
@@ -43,6 +43,7 @@
   "packageManager": "pnpm@10.8.0",
   "dependencies": {
     "@clack/prompts": "^1.9.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "picocolors": "^1.1.1"
   },
   "license": "MIT",

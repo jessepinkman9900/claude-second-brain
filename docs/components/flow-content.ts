@@ -22,7 +22,7 @@ export const flow = {
     { icon: 'googlegemini', label: 'Gemini', color: '#8E75B2' },
   ],
   caption:
-    'Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.',
+    'Set it up once. Every agent you use reads the same wiki, ingests new sources and answers with citations, through one skill and the csb MCP tools.',
 } as const
 
 /** The diagram as Markdown AST nodes: a short description plus two lists. */

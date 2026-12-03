@@ -2,7 +2,6 @@
 import { cp, rename, access, readFile, writeFile, mkdir, rm } from "fs/promises"
 import { existsSync, readFileSync, readdirSync } from "fs"
 import { join, dirname, resolve as resolvePath } from "path"
-import { fileURLToPath } from "url"
 import { spawn, spawnSync } from "child_process"
 import { homedir } from "os"
 import * as p from "@clack/prompts"
@@ -11,13 +10,16 @@ import {
   AGENTS, AGENT_IDS, CANONICAL_GLOBAL_DIR, detectAgents,
   installProjectSkills, linkGlobalSkill, parseAgentFlags, resolveAgents, writeCanonicalSkill,
 } from "./agents.js"
+import { CSB_CONFIG, CSB_ROOT, parseConfig } from "./config.js"
+import {
+  GLOBAL_SKILLS, RETIRED_SKILLS, TEMPLATE, commandExists, readSkillVersion, systemPnpmUsable, toDisplayPath, version,
+} from "./env.js"
+import { cmdMcp, registerMcp } from "./mcp.js"
+import { runDoctor } from "./doctor.js"
+import { applyRetire, planRetire } from "./retire.js"
+import { brainsData, searchBrains, toolError } from "./brains.js"
 import { applyUpgrade, compareVersions, managedEntries, planHasChanges, planUpgrade, readManifest, writeManifest } from "./upgrade.js"
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const TEMPLATE = join(__dirname, "../template")
-const { version } = JSON.parse(readFileSync(join(__dirname, "../package.json"), "utf8"))
-const CSB_ROOT   = join(homedir(), ".claude-second-brain")
-const CSB_CONFIG = join(CSB_ROOT, "config.toml")
 
 // Non-interactive commands — output piped (won't corrupt spinner)
 function run(cmd, cwd) {
@@ -95,15 +97,6 @@ async function runStep(spin, label, cmd, cwd) {
   }
 }
 
-// Use the pnpm already on PATH when it's recent enough (the CLI itself runs on
-// Node >= 22), so a fresh scaffold doesn't download node + pnpm through mise.
-function systemPnpmUsable() {
-  const r = spawnSync("pnpm", ["--version"], { stdio: "pipe", encoding: "utf8" })
-  if (r.status !== 0) return false
-  const major = parseInt((r.stdout || "").trim().split(".")[0], 10)
-  return major >= 10 && parseInt(process.versions.node.split(".")[0], 10) >= 22
-}
-
 // Interactive commands (e.g. gh auth login) — must inherit stdio; call outside spinner
 function runInteractive(cmd, cwd) {
   const result = spawnSync(cmd[0], cmd.slice(1), { cwd, stdio: "inherit" })
@@ -115,11 +108,6 @@ function runInteractive(cmd, cwd) {
 function globalCsb() {
   const r = spawnSync("which", ["-a", "csb"], { stdio: "pipe", encoding: "utf8" })
   return (r.stdout || "").split("\n").some(p => p.trim() && !p.includes("_npx") && !p.includes("node_modules/.bin"))
-}
-
-function commandExists(cmd) {
-  const result = spawnSync("which", [cmd], { stdio: "pipe" })
-  return result.status === 0
 }
 
 async function patchVault(targetDir, brainName) {
@@ -553,7 +541,6 @@ async function deleteCloudflareArtifact({ namespace, repo, accountId }) {
   }
 }
 
-const GLOBAL_SKILLS = ["brain-ingest", "brain-remember", "brain-search", "brain-refresh"]
 // Vault-local skills: every template skill that isn't global.
 const LOCAL_SKILLS = readdirSync(join(TEMPLATE, ".claude", "skills"), { withFileTypes: true })
   .filter(d => d.isDirectory() && !GLOBAL_SKILLS.includes(d.name))
@@ -561,15 +548,6 @@ const LOCAL_SKILLS = readdirSync(join(TEMPLATE, ".claude", "skills"), { withFile
 // Every agent's project skills dir, for keeping vault-local skill copies current.
 const PROJECT_SKILL_DIRS = [...new Set(AGENT_IDS.map(id => AGENTS[id].skillsDir))]
 const CANONICAL_PROJECT_DIR_LABEL = ".agents/skills (project) and ~/.agents/skills (global)"
-
-async function readSkillVersion(skillDir) {
-  try {
-    const raw = await readFile(join(skillDir, ".csb-version"), "utf8")
-    return JSON.parse(raw).version || null
-  } catch {
-    return null
-  }
-}
 
 // Installed version of a global skill: the canonical ~/.agents/skills copy,
 // falling back to a legacy ~/.claude/skills copy from releases before
@@ -634,6 +612,16 @@ async function planGlobalSkillInstall({ isInteractive }) {
   return decisions
 }
 
+function listFilesRecursive(dir, prefix = "") {
+  const out = []
+  for (const d of readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${d.name}` : d.name
+    if (d.isDirectory()) out.push(...listFilesRecursive(join(dir, d.name), rel))
+    else if (d.isFile()) out.push(rel)
+  }
+  return out
+}
+
 // Install the global skills for each selected agent, the way `npx skills` does:
 // one real copy in ~/.agents/skills/<name>, then a symlink (or copy, with
 // --copy or when symlinks fail) in every agent's own global skills dir.
@@ -658,11 +646,12 @@ async function installGlobalSkills({ isInteractive, agents, copy = false }) {
       // A declined update with only a legacy copy: leave everything untouched.
       if (!(await readSkillVersion(canonical))) continue
     } else {
-      const content = await readFile(join(TEMPLATE, ".claude/skills", name, "SKILL.md"), "utf8")
-      await writeCanonicalSkill(name, {
-        "SKILL.md": content,
-        ".csb-version": JSON.stringify({ version, installed: new Date().toISOString() }, null, 2) + "\n",
-      })
+      // The whole skill folder (SKILL.md plus references/ …), not just SKILL.md.
+      const src = join(TEMPLATE, ".claude/skills", name)
+      const files = {}
+      for (const rel of listFilesRecursive(src)) files[rel] = await readFile(join(src, rel))
+      files[".csb-version"] = JSON.stringify({ version, installed: new Date().toISOString() }, null, 2) + "\n"
+      await writeCanonicalSkill(name, files)
       installed.push(name)
     }
 
@@ -811,7 +800,6 @@ function globalSkillSummary({ installed, skipped }) {
 // and copy the vault-local skills into the brain for agents that need them.
 async function cmdSkills(args) {
   const { agents: explicit, copy, rest } = parseAgentFlags(args)
-  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
 
   if (rest.includes("--list") || rest[0] === "ls" || rest[0] === "list") {
     const detected = detectAgents()
@@ -836,6 +824,7 @@ async function cmdSkills(args) {
   const agents = await resolveAgents({ explicit, isInteractive, prompts: p })
   if (!agents) exitCancelled()
 
+  await retireSkills({ global: true, interactive: isInteractive })
   const spin = makeSpinner()
   spin.start("Installing global skills")
   const result = await installGlobalSkills({ isInteractive, agents, copy })
@@ -847,6 +836,7 @@ async function cmdSkills(args) {
     if (brainName) throw err
   }
   if (brain) {
+    await retireSkills({ vault: brain.path, interactive: isInteractive })
     try {
       await access(join(brain.path, ".claude", "skills"))
       const dirs = await installProjectSkills(brain.path, join(brain.path, ".claude", "skills"), LOCAL_SKILLS, agents)
@@ -858,6 +848,33 @@ async function cmdSkills(args) {
     }
   }
   p.outro("done")
+}
+
+// Remove retired skills (see bin/retire.js). Unedited copies and our symlinks
+// go without asking; an edited copy is removed only with --force, or when the
+// user says so at the prompt. Returns { removed, kept }.
+async function retireSkills({ vault = null, global = false, interactive = false, force = false, dryRun = false }) {
+  const plan = planRetire({ template: TEMPLATE, vault, global })
+  const removed = [], kept = []
+  if (!plan.length) return { removed, kept }
+  const label = e => toDisplayPath(e.path)
+  if (dryRun) {
+    for (const e of plan) p.log.info(`${pc.dim("-")} ${label(e)} ${pc.dim(`(retired skill${e.status === "edited" ? ", you edited it" : ""})`)}`)
+    return { removed, kept }
+  }
+  const go = []
+  for (const e of plan) {
+    if (e.status !== "edited" || force) { go.push(e); continue }
+    if (!interactive) { kept.push(e); continue }
+    const ok = await p.confirm({ message: `${label(e)} is a retired skill (${e.name}) that you edited. Remove it?`, initialValue: false })
+    if (p.isCancel(ok)) exitCancelled()
+    if (ok) go.push(e)
+    else kept.push(e)
+  }
+  removed.push(...await applyRetire(go))
+  if (removed.length) p.log.success(`Removed ${removed.length} retired skill cop${removed.length === 1 ? "y" : "ies"}: ${[...new Set(go.map(e => e.name))].join(", ")}`)
+  if (kept.length) p.log.warn(`Kept retired skills you edited: ${kept.map(label).join(", ")}. Delete them by hand, or re-run with --force.`)
+  return { removed, kept }
 }
 
 // Show a file's diff against the template version with git (works outside repos).
@@ -910,7 +927,6 @@ async function cmdUpgrade(args) {
     dryRun = true
     process.stderr.write(`${pc.yellow("note:")} not a terminal, showing the plan only. Re-run with --yes to apply.\n`)
   }
-  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
 
   let brains
   if (all) {
@@ -926,6 +942,7 @@ async function cmdUpgrade(args) {
 
   p.intro(`${pc.bgCyan(pc.black(" csb upgrade "))} v${version}${dryRun ? pc.dim("  (dry run)") : ""}`)
   let failed = 0
+  let fromV1 = false
 
   for (const brain of brains) {
     try {
@@ -939,6 +956,7 @@ async function cmdUpgrade(args) {
       vault: brain.path, template: TEMPLATE, version, localSkills: LOCAL_SKILLS, skillDirs: PROJECT_SKILL_DIRS,
     })
     const from = plan.fromVersion ? `v${plan.fromVersion}` : "unknown version"
+    if (!plan.fromVersion || /^[01]\./.test(plan.fromVersion)) fromV1 = true
     if (plan.newerVault && !force) {
       failed++
       p.log.warn(`${pc.cyan(brain.name)} was upgraded by csb v${plan.fromVersion}, newer than this v${version}. Update csb (${pc.cyan("npm i -g claude-second-brain@latest")}) or pass --force. Skipped.`)
@@ -946,11 +964,12 @@ async function cmdUpgrade(args) {
     }
     const forceKept = force && plan.files.some(f => f.status === "kept")
     if (!planHasChanges(plan) && !forceKept) {
+      await retireSkills({ vault: brain.path, interactive: isInteractive && !yes, force, dryRun })
       p.log.success(`${pc.cyan(brain.name)} is up to date (v${version})`)
       continue
     }
     p.note(describeUpgradePlan(plan).join("\n") || pc.dim("only the recorded version changes"), `${brain.name}: ${from} → v${version}`)
-    if (dryRun) continue
+    if (dryRun) { await retireSkills({ vault: brain.path, dryRun: true }); continue }
 
     if (!yes) {
       const ok = await p.confirm({ message: `Apply these changes to ${brain.name}?`, initialValue: true })
@@ -980,6 +999,8 @@ async function cmdUpgrade(args) {
       }
     }
 
+    // Before applyUpgrade rewrites the manifest that tells our copies from edited ones.
+    await retireSkills({ vault: brain.path, interactive: isInteractive && !yes, force })
     const result = await applyUpgrade(plan, { overwrite })
     const keptFiles = plan.files.filter(f => f.status === "conflict" && !overwrite.has(f.rel))
     const kept = keptFiles.map(f => f.rel)
@@ -1000,7 +1021,13 @@ async function cmdUpgrade(args) {
     }
   }
 
-  // Global skills are shared by every brain: refresh them once.
+  // Global skills are shared by every brain: retire old ones and refresh them once.
+  // Agents that had csb's global skills (current or retired) get the new ones linked;
+  // universal agents read ~/.agents/skills. Decided before retiring removes the old links.
+  const linkAgents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
+    && [...GLOBAL_SKILLS, ...RETIRED_SKILLS].some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
+  if (AGENT_IDS.some(id => AGENTS[id].globalSkillsDir && RETIRED_SKILLS.some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))) fromV1 = true
+  await retireSkills({ global: true, interactive: isInteractive && !yes, force, dryRun })
   const outdated = []
   for (const name of GLOBAL_SKILLS) {
     const v = await readInstalledGlobalVersion(name)
@@ -1010,39 +1037,33 @@ async function cmdUpgrade(args) {
     if (dryRun) {
       p.log.info(`Global skills to update to v${version}: ${outdated.join(", ")}`)
     } else {
-      // Re-link for agents that already have the skills; universal agents read ~/.agents/skills.
-      const agents = AGENT_IDS.filter(id => AGENTS[id].globalSkillsDir
-        && GLOBAL_SKILLS.some(n => existsSync(join(AGENTS[id].globalSkillsDir, n))))
-      const result = await installGlobalSkills({ isInteractive: false, agents })
+      const result = await installGlobalSkills({ isInteractive: false, agents: linkAgents })
       p.log.success(`Global skills ${globalSkillSummary(result)} ${pc.dim(`(${toDisplayPath(CANONICAL_GLOBAL_DIR)})`)}`)
+    }
+  }
+
+  // 1.x had no MCP server, and the 2.0 skill works only through it: register csb with
+  // the agents found here, once, when moving off 1.x. Later upgrades leave the
+  // registration alone (it may carry --read-only or --http).
+  if (fromV1) {
+    if (dryRun) {
+      p.log.info(`Would register the ${pc.cyan("csb")} MCP server with the agents found here (${pc.cyan("csb mcp install")})`)
+    } else {
+      try {
+        const { results } = registerMcp({})
+        if (results.length) {
+          p.log.step(`MCP server ${pc.cyan("csb")} registered (the second-brain skill uses it)\n${results.map(r => r.ok ? pc.dim(`${r.agent} (${r.detail})`) : pc.yellow(`${r.agent}: ${r.detail}`)).join("\n")}`)
+        } else {
+          p.log.warn(`No MCP agent found to register with. The second-brain skill needs the csb MCP server: run ${pc.cyan("csb mcp install")}.`)
+        }
+      } catch (err) {
+        p.log.warn(`Couldn't register the MCP server (${err.message}). Run ${pc.cyan("csb mcp install")}.`)
+      }
     }
   }
 
   p.outro(dryRun ? "Dry run: nothing was changed." : failed > 0 ? pc.yellow(`${failed} brain${failed === 1 ? "" : "s"} skipped`) : "done")
   if (failed > 0) process.exitCode = 1
-}
-
-function parseConfig(content) {
-  if (!content) return { defaultBrain: null, brains: [], header: "" }
-  const blocks = content.split(/\n(?=\[\[brains\]\])/)
-  const header = blocks[0] || ""
-  // Prefer `default = …` over legacy `active = …` so existing configs upgrade
-  // transparently on the next write.
-  const defaultMatch =
-    header.match(/^default\s*=\s*"([^"]+)"/m) ||
-    header.match(/^active\s*=\s*"([^"]+)"/m)
-  const brains = blocks.slice(1).map(block => {
-    const get = re => (block.match(re) || [])[1] || ""
-    return {
-      raw: block,
-      name: get(/^name\s*=\s*"([^"]+)"/m),
-      path: get(/^path\s*=\s*"([^"]+)"/m),
-      qmd_index: get(/^qmd_index\s*=\s*"([^"]*)"/m),
-      created: get(/^created\s*=\s*"([^"]*)"/m),
-      git_remote: get(/^git_remote\s*=\s*"([^"]*)"/m),
-    }
-  }).filter(b => b.name)
-  return { defaultBrain: defaultMatch ? defaultMatch[1] : null, brains, header }
 }
 
 function hasHelpFlag(args, forwardAfterSeparator = false) {
@@ -1062,6 +1083,10 @@ async function readConfigStatus() {
 }
 
 function printHelp(topic = "top") {
+  if (TWINS[topic]) {
+    spawnSync(process.execPath, [join(TEMPLATE, "scripts", TWINS[topic].rel), "--help"], { stdio: "inherit" })
+    return
+  }
   const c = pc.cyan
   const topics = {
     top: async () => {
@@ -1072,7 +1097,7 @@ function printHelp(topic = "top") {
         "Usage:",
         `  ${c("csb create [<name>]")}              create a new brain (prompts for what you leave out)`,
         `  ${c("csb <name>")}                       shortcut for \`csb create <name>\``,
-        `  ${c("csb ls")}                           list all brains (default marked with *)`,
+        `  ${c("csb ls [--json]")}                  list all brains (default marked with *)`,
         `  ${c("csb use <name>")}                   set the default brain`,
         `  ${c("csb rm [<name>…]")}                 remove brains + their folders`,
         `  ${c("csb path [qmd|config|root]")}       print a path (default: root)`,
@@ -1082,13 +1107,30 @@ function printHelp(topic = "top") {
         `  ${c("csb git-token [<name>]")}           renew a Cloudflare Artifacts git token`,
         `  ${c("csb lint [<name>…] [--path <dir>]")} check wikis for broken links and orphans`,
         `  ${c("csb reindex [<name>…] [--path <dir>]")}  refresh the qmd search index`,
+        `  ${c("csb rebuild [<name>…] [--yes]")}    delete the search index and build it again`,
+        `  ${c("csb search <query> [--brain N]")}   search every brain (keyword, semantic or hybrid)`,
+        `  ${c("csb read <path> [--brain N]")}      read a wiki page with its hash, links and backlinks`,
+        `  ${c("csb log [--kind K] [--limit N]")}   recent wiki activity, newest first`,
+        `  ${c("csb check-source <path|url>")}      has a source been ingested already?`,
+        `  ${c("csb save-source < in.json")}        save a source into raw-sources/ (no overwrite)`,
+        `  ${c("csb ingest-source < in.json")}      file a source and its wiki pages as one commit`,
+        `  ${c("csb write-pages < in.json")}        write wiki pages as one logged commit`,
+        `  ${c("csb save-conversation < in.json")}  remember decisions and learnings from a conversation`,
         `  ${c("csb upgrade [<name>…|--all]")}      update a brain's schema, skills and scripts`,
-        `  ${c("csb doctor")}                       verify your setup and suggest fixes`,
+        `  ${c("csb mcp <command>")}                local MCP server: serve, start, stop, status, install`,
+        `  ${c("csb doctor [--json]")}              verify your setup and suggest fixes`,
         `  ${c("csb help [<command>]")}             show help for a command`,
         "",
         "Create options:",
         `  ${c("--agent, -a <ids>")}  agents to install skills for (comma-separated, or \`all\`; env: CSB_AGENTS)`,
         `  ${c("--copy")}             copy skills into each agent dir instead of symlinking`,
+        `  ${c("-y, --yes")}          no prompts: take the defaults (no remote unless --remote)`,
+        `  ${c("--remote <where>")}   github, cloudflare or none (--no-remote = none)`,
+        `  ${c("--no-skills")}        don't install agent skills`,
+        `  ${c("--no-mcp")}           don't register the csb MCP server with your agents`,
+        "",
+        "The write commands (save-source, ingest-source, write-pages, save-conversation) read JSON",
+        `on stdin or ${c("--input <file>")}; run one with ${c("--help")} for its fields.`,
         "",
         "Environment:",
         `  ${c("CSB_USE_MISE=1")}          always fetch node + pnpm with mise, even if pnpm 10+ is installed`,
@@ -1112,20 +1154,27 @@ function printHelp(topic = "top") {
       `${pc.bold("csb create")} — create a new brain`,
       "",
       "Usage:",
-      `  ${c("csb create [<name>] [--agent <ids>] [--copy]")}`,
-      `  ${c("csb [<name>] [--agent <ids>] [--copy]")}  ${pc.dim("(shortcut)")}`,
+      `  ${c("csb create [<name>] [--agent <ids>] [--copy] [--yes] [--remote <where>|--no-remote] [--no-skills] [--no-mcp]")}`,
+      `  ${c("csb [<name>] …")}  ${pc.dim("(shortcut)")}`,
       "",
       "Scaffolds the brain at ~/.claude-second-brain/<name>, installs dependencies,",
-      "registers qmd collections, sets up git and installs agent skills.",
+      "registers qmd collections, sets up git, installs agent skills and registers the",
+      "csb MCP server with the agents it finds (Claude Code, Codex, …).",
       "Without a name it asks for one. A name can't be a csb command (ls, lint, …).",
       "",
       "Options:",
       `  ${c("--agent, -a <ids>")}  agents to install skills for (comma-separated, or \`all\`; env: CSB_AGENTS)`,
       `  ${c("--copy")}             copy skills into each agent dir instead of symlinking`,
+      `  ${c("-y, --yes")}          no prompts: take the defaults (needs a name; no remote unless --remote)`,
+      `  ${c("--remote <where>")}   github, cloudflare or none, without asking`,
+      `  ${c("--no-remote")}        same as --remote none`,
+      `  ${c("--no-skills")}        don't install agent skills`,
+      `  ${c("--no-mcp")}           don't register the MCP server (later: csb mcp install)`,
       "",
       "Examples:",
       `  ${c("csb create work")}`,
       `  ${c("csb create work --agent claude-code,codex")}`,
+      `  ${c("csb create work --yes --no-remote")}`,
     ].join("\n")),
     path: () => console.log([
       `${pc.bold("csb path")} — print a path for the default (or named) brain`,
@@ -1189,7 +1238,7 @@ function printHelp(topic = "top") {
       `  ${c("contradiction")}  info     open [!WARNING] Contradiction callout`,
       "",
       "Exits 0 with no errors, 1 when any target has errors, 2 on bad usage or a folder with no wiki/.",
-      `Runs ${c("pnpm lint:wiki")} in each vault (older vaults without it use the bundled script).`,
+      `Runs ${c("pnpm wiki:lint")} in each vault (older vaults without it use the bundled script).`,
       "",
       "Examples:",
       `  ${c("csb lint")}`,
@@ -1244,8 +1293,41 @@ function printHelp(topic = "top") {
     ls: () => console.log([
       `${pc.bold("csb ls")} — list all brains  ${pc.dim("(alias: list)")}`,
       "",
+      "Usage:",
+      `  ${c("csb ls [--json]")}`,
+      "",
       "Prints each registered brain with its path, creation date, and remote.",
       "The default brain is shown in bold with a `*` marker.",
+      `${c("--json")} prints {config, default, brains: [{name, path, default, exists, indexed, pages,`,
+      "version, outdated, created, git_remote}]}, the same data as the MCP list_brains tool.",
+    ].join("\n")),
+    search: () => console.log([
+      `${pc.bold("csb search")} — search your brains with qmd`,
+      "",
+      "Usage:",
+      `  ${c("csb search <query…> [--brain <name>] [--mode keyword|semantic|hybrid] [--collection wiki|raw-sources|all] [--limit N] [--json]")}`,
+      "",
+      "Searches every brain unless --brain is given. Modes:",
+      `  ${c("keyword")}   BM25 full text (default, fast, no models)`,
+      `  ${c("semantic")}  vector search`,
+      `  ${c("hybrid")}    both, with LLM reranking (best, slowest)`,
+      "Semantic and hybrid need the embedding models (csb reindex downloads them); without",
+      "them the search runs as keyword and says so. Brains without an index are skipped with a fix.",
+      `${c("--json")} prints {query, mode, collection, results: [{brain, path, wikilink, title, score, snippet}], skipped}.`,
+      "",
+      "Examples:",
+      `  ${c("csb search kafka retention")}`,
+      `  ${c('csb search "how does the log compact" --mode hybrid --brain work')}`,
+    ].join("\n")),
+    rebuild: () => console.log([
+      `${pc.bold("csb rebuild")} — delete a brain's search index and build it again`,
+      "",
+      "Usage:",
+      `  ${c("csb rebuild [<name>…] [--brain <name>] [--path <dir>] [--all] [-y|--yes]")}`,
+      "",
+      `Deletes .qmd/index.sqlite, then runs ${c("pnpm qmd:setup")} and ${c("pnpm qmd:reindex")} in the vault.`,
+      "Every page is embedded again, which takes a while on a big wiki. Asks first in a",
+      "terminal; needs --yes otherwise. For a routine refresh use csb reindex instead.",
     ].join("\n")),
     skills: () => console.log([
       `${pc.bold("csb skills")} — install or update the wiki skills for any agent`,
@@ -1306,13 +1388,59 @@ function printHelp(topic = "top") {
       `  ${c("-y, --yes")}    apply without asking (required when not in a terminal)`,
       `  ${c("--force")}      also overwrite files you edited, and allow downgrades`,
     ].join("\n")),
+    mcp: () => console.log([
+      `${pc.bold("csb mcp")} — a local MCP server over all your brains`,
+      "",
+      "Usage:",
+      `  ${c("csb mcp serve [--http] [--port <n>] [--read-only]")}   run the server in the foreground (stdio by default)`,
+      `  ${c("csb mcp start [--port <n>] [--read-only]")}            run one shared HTTP server in the background`,
+      `  ${c("csb mcp stop")}                          stop the background server`,
+      `  ${c("csb mcp restart [--port <n>] [--read-only|--read-write]")}  stop, then start (keeps port and mode)`,
+      `  ${c("csb mcp status [--json]")}               pid, url, uptime, mode, brains; exits 3 when not running`,
+      `  ${c("csb mcp logs [-n <lines>] [-f]")}        show (or follow) the background server's log`,
+      `  ${c("csb mcp install [--agent <ids>] [--http] [--port <n>] [--read-only]")}`,
+      `                                        register csb with Claude Code, Codex, Claude Desktop and Cursor`,
+      `  ${c("csb mcp uninstall [--agent <ids>]")}     remove that registration`,
+      "",
+      "Read tools:  list_brains, check_setup, search_pages, read_page, read_log, check_source, lint_wiki",
+      "Write tools: save_source, ingest_source, write_pages, save_conversation, create_brain",
+      "Prompts:     ingest, remember",
+      "",
+      "Every write is checked (paths, frontmatter, secrets, base_hash), logged in wiki/log.md and committed",
+      "on its own (no push). --read-only hides the write tools; calling one returns READ_ONLY.",
+      "Brains are read from config.toml on each call, so new brains show up without a restart.",
+      "",
+      "Two ways to connect an agent:",
+      `  ${pc.dim("stdio")}  the agent launches ${c("csb mcp serve")} itself, one per session. Nothing to start.`,
+      `  ${pc.dim("http")}   ${c("csb mcp start")} runs one server at ${c("http://127.0.0.1:7878/mcp")} that every agent shares.`,
+      "",
+      "Local only, no auth: HTTP binds to 127.0.0.1 and rejects requests with a non-local Host or Origin.",
+      `State lives in ${pc.dim("~/.claude-second-brain/mcp/")} (server.json, server.log).`,
+      "",
+      "Options:",
+      `  ${c("--port <n>")}         HTTP port (default 7878; env: CSB_MCP_PORT)`,
+      `  ${c("--agent, -a <ids>")}  install for: claude, codex, claude-desktop, cursor, or all (default: the ones found)`,
+      `  ${c("--http")}             (install) point agents at the background server instead of stdio`,
+      `  ${c("--read-only")}        no write tools`,
+      "",
+      "Examples:",
+      `  ${c("csb mcp install")}                ${pc.dim("# agents launch csb mcp serve over stdio")}`,
+      `  ${c("csb mcp start && csb mcp install --http")}`,
+      `  ${c("npx @modelcontextprotocol/inspector csb mcp serve")}`,
+    ].join("\n")),
     doctor: () => console.log([
       `${pc.bold("csb doctor")} — verify your setup and suggest fixes`,
       "",
+      "Usage:",
+      `  ${c("csb doctor [--brain <name>] [--json]")}`,
+      "",
       "Checks required and optional tools (gh, mise, pnpm, wrangler),",
       "the central config, each registered brain's path and qmd index, and whether",
-      "the global skills in ~/.agents/skills match this release.",
-      "Prints a `Fix:` hint under each failing check.",
+      "the global skills in ~/.agents/skills match this release,",
+      "and whether the background `csb mcp` server is healthy.",
+      "Prints a `Fix:` hint under each failing check. Exits 1 on any failure.",
+      `${c("--json")} prints {version, ok, failures, warnings, tools, config, brains, skills, server};`,
+      "every check is {name, status: ok|warn|fail, message, fix}. The MCP check_setup tool returns the same.",
     ].join("\n")),
   }
   const renderer = topics[topic] || topics.top
@@ -1550,8 +1678,8 @@ function runVaultScript(pnpmCmd, dir, script, args = [], { capture = false, sile
   })
 }
 
-// `csb lint [targets] [--json]` → `pnpm lint:wiki [--json]` in each vault.
-// Vaults scaffolded before lint:wiki existed fall back to the script bundled
+// `csb lint [targets] [--json]` → `pnpm wiki:lint [--json]` in each vault
+// (`lint:wiki` in 1.x vaults). Vaults without either fall back to the script bundled
 // with this package, run with node.
 async function cmdLint(args) {
   const { targets, flags } = await pickTargets(args, { verb: "lint", flags: ["--json"] })
@@ -1559,9 +1687,10 @@ async function cmdLint(args) {
   const extra = json ? ["--json"] : []
   let pnpmCmd = null
   const run = (t, capture) => {
-    if (vaultHasScript(t.path, "lint:wiki")) {
+    const script = ["wiki:lint", "lint:wiki"].find(s => vaultHasScript(t.path, s))
+    if (script) {
       pnpmCmd ??= vaultPnpm()
-      return runVaultScript(pnpmCmd, t.path, "lint:wiki", extra, { capture })
+      return runVaultScript(pnpmCmd, t.path, script, extra, { capture })
     }
     const bundled = join(TEMPLATE, "scripts", "lint", "wiki-lint.js")
     return spawnSync(process.execPath, [bundled, "--vault", t.path, ...extra], {
@@ -1612,141 +1741,191 @@ async function cmdReindex(args) {
   }
 }
 
-async function cmdDoctor() {
-  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
-  const ok = s => `  ${pc.green("✓")} ${s}`
-  const warn = (s, fix) => `  ${pc.yellow("⚠")} ${s}${fix ? `\n    ${pc.dim("Fix:")} ${fix}` : ""}`
-  const fail = (s, fix) => `  ${pc.red("✗")} ${s}${fix ? `\n    ${pc.dim("Fix:")} ${fix}` : ""}`
-  const lines = []
-  let failures = 0
-  let warnings = 0
-
-  p.intro(`${pc.bgCyan(pc.black(" csb doctor "))} v${version}`)
-
-  // Tools
-  lines.push(pc.bold("Tools"))
-  lines.push(commandExists("gh")
-    ? ok("gh (GitHub CLI) installed")
-    : (warnings++, warn("gh (GitHub CLI) not installed — required for GitHub remotes", "brew install gh  |  https://cli.github.com")))
-  if (commandExists("gh")) {
-    const auth = spawnSync("gh", ["auth", "status"], { stdio: "pipe" })
-    lines.push(auth.status === 0
-      ? ok("gh authenticated")
-      : (warnings++, warn("gh is installed but not authenticated", "gh auth login")))
-  }
-  lines.push(commandExists("mise")
-    ? ok("mise installed")
-    : systemPnpmUsable()
-      ? ok("mise not installed — using system node + pnpm instead")
-      : (failures++, fail("neither mise nor pnpm >= 10 installed — one is required for scaffolded vaults", "npm install -g pnpm  |  npm install -g @jdxcode/mise")))
-  lines.push(commandExists("wrangler") || commandExists("npx")
-    ? ok(commandExists("wrangler") ? "wrangler installed" : "wrangler available via npx (optional — for Cloudflare Artifacts)")
-    : (warnings++, warn("wrangler not installed — required only for Cloudflare Artifacts remotes", "npm install -g wrangler")))
-
-  // Config
-  lines.push("")
-  lines.push(pc.bold("Config"))
-  let parsed = null
-  try {
-    const content = await readFile(CSB_CONFIG, "utf8")
-    parsed = parseConfig(content)
-    lines.push(ok(`config readable at ${pc.dim(toDisplayPath(CSB_CONFIG))}`))
-  } catch {
-    failures++
-    lines.push(fail(`no config at ${toDisplayPath(CSB_CONFIG)}`, "csb create <name>  # create your first brain"))
-  }
-
-  if (parsed) {
-    if (parsed.brains.length === 0) {
-      warnings++
-      lines.push(warn("no brains registered", "csb create <name>  # create your first brain"))
-    } else {
-      lines.push(ok(`${parsed.brains.length} brain${parsed.brains.length === 1 ? "" : "s"} registered`))
-      if (parsed.defaultBrain) {
-        const entry = parsed.brains.find(b => b.name === parsed.defaultBrain)
-        if (entry) {
-          lines.push(ok(`default brain: ${pc.cyan(parsed.defaultBrain)}`))
-        } else {
-          failures++
-          lines.push(fail(`default brain "${parsed.defaultBrain}" is not registered`, `csb use <name>  # pick one of: ${parsed.brains.map(b => b.name).join(", ")}`))
-        }
-      } else {
-        warnings++
-        lines.push(warn("no default brain set", `csb use <name>  # pick one of: ${parsed.brains.map(b => b.name).join(", ")}`))
-      }
+// `csb rebuild [targets] [--yes]`: throw the search index away and build it
+// again from the vault (pnpm qmd:setup, then pnpm qmd:reindex). For a corrupt
+// or confused index; a normal refresh is `csb reindex`.
+async function cmdRebuild(args) {
+  const { targets, flags } = await pickTargets(args, { verb: "rebuild", flags: ["--yes", "-y"] })
+  const yes = flags.has("--yes") || flags.has("-y")
+  if (!yes && !process.stdin.isTTY) throw new Error("csb rebuild deletes the search index. Re-run with --yes to confirm.")
+  const pnpmCmd = vaultPnpm()
+  const failed = []
+  for (const [i, t] of targets.entries()) {
+    console.log(`${i ? "\n" : ""}${pc.bold(`── ${t.label}`)} ${pc.dim(t.path)}`)
+    if (!vaultHasScript(t.path, "qmd:setup") || !vaultHasScript(t.path, "qmd:reindex")) {
+      console.error(pc.red(`  not a brain vault: no "qmd:setup" / "qmd:reindex" scripts in ${join(t.path, "package.json")}`))
+      failed.push(t.label)
+      continue
     }
-
-    // Per-brain checks
-    if (parsed.brains.length > 0) {
-      lines.push("")
-      lines.push(pc.bold("Brains"))
-      for (const b of parsed.brains) {
-        lines.push(pc.cyan(b.name))
-        try {
-          await access(b.path)
-          lines.push(ok(`path exists: ${pc.dim(toDisplayPath(b.path))}`))
-        } catch {
-          failures++
-          lines.push(fail(`path missing: ${toDisplayPath(b.path)}`, `csb rm ${b.name}  # drop the dead entry, then recreate`))
-        }
-        try {
-          await access(b.qmd_index)
-          lines.push(ok(`qmd index exists: ${pc.dim(toDisplayPath(b.qmd_index))}`))
-        } catch {
-          warnings++
-          lines.push(warn(`qmd index missing: ${toDisplayPath(b.qmd_index)}`, `csb reindex ${b.name}`))
-        }
-        const vaultVersion = readManifest(b.path)?.version
-        if (!existsSync(b.path)) {
-          // path failure already reported above
-        } else if (!vaultVersion) {
-          warnings++
-          lines.push(warn("no .csb/manifest.json: schema and vault skills may predate this release", `csb upgrade ${b.name}`))
-        } else if (compareVersions(vaultVersion, version) < 0) {
-          warnings++
-          lines.push(warn(`schema and vault skills are v${vaultVersion} (this release is v${version})`, `csb upgrade ${b.name}`))
-        } else {
-          lines.push(ok(`schema and vault skills v${vaultVersion}`))
-        }
-      }
+    if (!yes) {
+      const ok = await p.confirm({ message: `Delete ${t.label}'s search index and rebuild it? Every page is embedded again.`, initialValue: false })
+      if (p.isCancel(ok)) exitCancelled()
+      if (!ok) { console.log(pc.dim("  skipped")); continue }
+    }
+    const index = join(t.path, ".qmd", "index.sqlite")
+    for (const suffix of ["", "-wal", "-shm"]) await rm(index + suffix, { force: true })
+    console.log(pc.dim(`  deleted ${toDisplayPath(index)}`))
+    if (!existsSync(join(t.path, "node_modules")) && runVaultScript(pnpmCmd, t.path, "install", [], { silent: false }).status !== 0) {
+      failed.push(t.label)
+      continue
+    }
+    if (runVaultScript(pnpmCmd, t.path, "qmd:setup").status !== 0 || runVaultScript(pnpmCmd, t.path, "qmd:reindex").status !== 0) {
+      failed.push(t.label)
     }
   }
-
-  // Global skills
-  lines.push("")
-  lines.push(pc.bold("Skills"))
-  for (const name of GLOBAL_SKILLS) {
-    const canonical = join(CANONICAL_GLOBAL_DIR, name)
-    const v = await readSkillVersion(canonical)
-    if (!v) {
-      const legacy = await readSkillVersion(join(homedir(), ".claude", "skills", name))
-      warnings++
-      lines.push(legacy
-        ? warn(`${name} only in ~/.claude/skills (v${legacy}) — other agents can't see it`, "csb skills")
-        : warn(`${name} not installed in ${toDisplayPath(CANONICAL_GLOBAL_DIR)}`, "csb skills"))
-    } else if (v !== version) {
-      warnings++
-      lines.push(warn(`${name} is v${v} (this release is v${version})`, "csb skills"))
-    } else {
-      lines.push(ok(`${name} v${v} ${pc.dim(toDisplayPath(canonical))}`))
-    }
-  }
-
-  p.note(lines.join("\n"), "Checks")
-
-  if (failures > 0) {
-    p.outro(`${pc.red(`${failures} failure${failures === 1 ? "" : "s"}`)}${warnings > 0 ? `, ${pc.yellow(`${warnings} warning${warnings === 1 ? "" : "s"}`)}` : ""}`)
+  if (failed.length) {
+    console.error(pc.red(`\nRebuild failed for: ${failed.join(", ")}`))
     process.exit(1)
   }
-  if (warnings > 0) {
-    p.outro(`${pc.yellow(`${warnings} warning${warnings === 1 ? "" : "s"}`)}`)
-    return
-  }
-  p.outro(pc.green("all checks passed"))
 }
 
-async function listBrains() {
-  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
+// ── CLI twins of the MCP tools ──────────────────────────────────────────────
+// Each wraps one vault script (cli-conventions): csb picks one brain, then runs
+// `pnpm <script>` in it, or the bundled copy for vaults that predate it. Flags
+// and stdin pass straight through, so `--json` and `--input` work as in the script.
+const TWINS = {
+  read:                { script: "page:read",         rel: "page/read.js" },
+  log:                 { script: "log:read",          rel: "log/read.js" },
+  "check-source":      { script: "source:check",      rel: "source/check.js" },
+  "save-source":       { script: "source:save",       rel: "source/save.js" },
+  "save-conversation": { script: "conversation:save", rel: "conversation/save.js" },
+  "write-pages":       { script: "pages:write",       rel: "pages/write.js" },
+  "ingest-source":     { script: "source:ingest",     rel: "source/ingest.js" },
+}
+
+// Pull --brain / --path out of args; everything else is the script's.
+function splitTargetArgs(args) {
+  let brain = null, path = null
+  const rest = []
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === "--brain") { brain = brainFlagValue(args, i); i++ }
+    else if (a === "--path" || a === "--vault") {
+      const v = args[i + 1]
+      if (!v || v.startsWith("-")) throw new Error(`${a} requires a folder path.`)
+      path = v; i++
+    }
+    else if (a.startsWith("--brain=")) brain = a.slice(8)
+    else if (a.startsWith("--path=") || a.startsWith("--vault=")) path = a.slice(a.indexOf("=") + 1)
+    else rest.push(a)
+  }
+  if (brain && path) throw new Error("Pass --brain or --path, not both.")
+  return { brain, path, rest }
+}
+
+async function oneTarget({ brain, path }) {
+  if (path) return { label: path, path: resolvePath(path) }
+  const b = await resolveBrain(brain)
+  return { label: b.name, path: b.path }
+}
+
+async function cmdTwin(cmd, args) {
+  const { script, rel } = TWINS[cmd]
+  const bundled = join(TEMPLATE, "scripts", rel)
+  if (hasHelpFlag(args)) {
+    spawnSync(process.execPath, [bundled, "--help"], { stdio: "inherit" })
+    return
+  }
+  const { brain, path, rest } = splitTargetArgs(args)
+  // Scripts run from the vault root, so make an --input file absolute first.
+  for (let i = 0; i < rest.length; i++) {
+    if (rest[i] === "--input" && rest[i + 1] && rest[i + 1] !== "-") rest[i + 1] = resolvePath(rest[i + 1])
+    else if (rest[i].startsWith("--input=") && rest[i] !== "--input=-") rest[i] = `--input=${resolvePath(rest[i].slice(8))}`
+  }
+  const t = await oneTarget({ brain, path })
+  if (!existsSync(t.path)) throw new Error(`Brain folder is missing: ${t.path}`)
+  const r = vaultHasScript(t.path, script)
+    ? runVaultScript(vaultPnpm(), t.path, script, rest)
+    : spawnSync(process.execPath, [bundled, "--vault", t.path, ...rest], { cwd: t.path, stdio: "inherit" })
+  process.exit(r.status ?? 1)
+}
+
+// `csb search <query…> [--brain <name>] [--mode keyword|semantic|hybrid]
+//   [--collection wiki|raw-sources|all] [--limit N] [--json]`
+// Searches every brain unless --brain is given. Shares searchBrains() with the
+// MCP search_pages tool.
+async function cmdSearch(args) {
+  const opts = { mode: "keyword", collection: "wiki", limit: 10 }
+  let json = false
+  const words = []
+  const value = (i, flag) => {
+    const v = args[i + 1]
+    if (!v || v.startsWith("--")) throw new Error(`${flag} requires a value.`)
+    return v
+  }
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]
+    if (a === "--json") json = true
+    else if (a === "--brain") { opts.brain = brainFlagValue(args, i); i++ }
+    else if (a === "--mode") { opts.mode = value(i, a); i++ }
+    else if (a === "--collection" || a === "-c") { opts.collection = value(i, a); i++ }
+    else if (a === "--limit" || a === "-n") { opts.limit = value(i, a); i++ }
+    else if (a === "--") { words.push(...args.slice(i + 1)); break }
+    else if (a.startsWith("-") && a.length > 1) throw new Error(`Unknown option: ${a}. Run \`csb search --help\`.`)
+    else words.push(a)
+  }
+  opts.query = words.join(" ")
+  let out
+  try {
+    out = await searchBrains(opts)
+  } catch (err) {
+    if (json) { console.log(JSON.stringify({ error: toolError(err) }, null, 2)); process.exit(1) }
+    throw new Error(`${err.message}${err.hint ? ` Fix: ${err.hint}` : ""}`)
+  }
+  if (json) { console.log(JSON.stringify(out, null, 2)); return }
+  for (const n of out.notes || []) console.error(pc.yellow(`note: ${n}`))
+  for (const s of out.skipped) console.error(pc.yellow(`skipped ${s.brain}: ${s.reason} Fix: ${s.fix}`))
+  if (!out.results.length) { console.log(pc.dim("No results.")); return }
+  for (const r of out.results) {
+    const score = r.score == null ? "" : pc.dim(` ${Math.round(r.score * 100)}%`)
+    console.log(`${pc.cyan(r.brain)} ${r.path}${score}${r.title ? `  ${pc.bold(r.title)}` : ""}`)
+    const snippet = String(r.snippet || "").replace(/\s+/g, " ").trim()
+    if (snippet) console.log(`  ${pc.dim(truncate(snippet, 160))}`)
+  }
+}
+
+// `csb doctor [--json] [--brain <name>]`: the checks live in bin/doctor.js
+// (shared with the MCP check_setup tool); this renders them.
+async function cmdDoctor(args = []) {
+  let json = false, brain = null
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === "--json") json = true
+    else if (args[i] === "--brain") { brain = brainFlagValue(args, i); i++ }
+    else throw new Error(`Unknown option: ${args[i]}. Run \`csb doctor --help\`.`)
+  }
+  const report = await runDoctor({ brain })
+  if (json) {
+    console.log(JSON.stringify(report, null, 2))
+    if (!report.ok) process.exit(1)
+    return
+  }
+  const icon = { ok: pc.green("✓"), warn: pc.yellow("⚠"), fail: pc.red("✗") }
+  const line = c => `  ${icon[c.status]} ${c.message}${c.fix ? `\n    ${pc.dim("Fix:")} ${c.fix}` : ""}`
+  const lines = [pc.bold("Tools"), ...report.tools.map(line), "", pc.bold("Config"), ...report.config.map(line)]
+  if (report.brains.length) {
+    lines.push("", pc.bold("Brains"))
+    for (const b of report.brains) lines.push(pc.cyan(b.name), ...b.checks.map(line))
+  }
+  lines.push("", pc.bold("Skills"), ...report.skills.map(line), "", pc.bold("MCP server"), ...report.server.checks.map(line))
+
+  p.intro(`${pc.bgCyan(pc.black(" csb doctor "))} v${version}`)
+  p.note(lines.join("\n"), "Checks")
+  const { failures, warnings } = report
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`
+  if (failures > 0) {
+    p.outro(`${pc.red(plural(failures, "failure"))}${warnings > 0 ? `, ${pc.yellow(plural(warnings, "warning"))}` : ""}`)
+    process.exit(1)
+  }
+  p.outro(warnings > 0 ? pc.yellow(plural(warnings, "warning")) : pc.green("all checks passed"))
+}
+
+async function listBrains(args = []) {
+  const unknown = args.find(a => a !== "--json")
+  if (unknown) throw new Error(`Unknown option: ${unknown}. Run \`csb ls --help\`.`)
+  if (args.includes("--json")) {
+    console.log(JSON.stringify(await brainsData(), null, 2))
+    return
+  }
   let content
   try {
     content = await readFile(CSB_CONFIG, "utf8")
@@ -1795,7 +1974,6 @@ async function removeBrain(names, { yes = false, remoteMode = "ask" } = {}) {
     process.exit(1)
   }
 
-  const toDisplayPath = p => p && p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
 
   if (!names || names.length === 0) {
     const pick = await p.multiselect({
@@ -1971,8 +2149,13 @@ async function writeConfig(brainName, brainPath, qmdPath, gitRemote) {
   await writeFile(CSB_CONFIG, [header, ...otherBrains, entry].join("\n").trimEnd() + "\n", "utf8")
 }
 
-async function createBrain(initialName, { agents: explicitAgents = null, copy = false } = {}) {
-  const isInteractive = Boolean(process.stdin.isTTY)
+// options: agents (--agent), copy, yes (no prompts, take defaults), remote
+// ("github" | "cloudflare" | "none"; --no-remote = "none"), skills (false with
+// --no-skills), mcp (false with --no-mcp: don't register csb with agents).
+async function createBrain(initialName, {
+  agents: explicitAgents = null, copy = false, yes = false, remote = null, skills = true, mcp = true,
+} = {}) {
+  const isInteractive = Boolean(process.stdin.isTTY) && !yes
 
   p.intro(`${pc.bgCyan(pc.black(" claude-second-brain "))} v${version}`)
 
@@ -2002,13 +2185,12 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
     throw new Error(`"${targetName}" is a csb command, so it can't be a brain name. Pick another, e.g. \`csb create my-${lowered}\`.`)
   }
 
-  const toDisplayPath = p => p.startsWith(homedir()) ? "~" + p.slice(homedir().length) : p
   const qmdPath = join(CSB_ROOT, targetName, ".qmd", "index.sqlite")
 
-  let remoteProvider = "none"
-  let repoName = null
+  let remoteProvider = remote || "none"
+  let repoName = remote && remote !== "none" ? targetName : null
   let cfNamespace = "default"
-  if (isInteractive) {
+  if (isInteractive && !remote) {
     const provider = await p.select({
       message: "Where to host the Git remote?",
       options: [
@@ -2053,10 +2235,15 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
     doQmdSetup = ok
   }
 
-  const agents = await resolveAgents({ explicit: explicitAgents, isInteractive, prompts: p })
-  if (!agents) exitCancelled("Setup cancelled.")
-  if (!isInteractive || explicitAgents) {
-    p.log.step(`Install skills for which agents?\n${pc.dim(agents.map(id => AGENTS[id].displayName).join(", "))}`)
+  let agents = []
+  if (skills) {
+    agents = await resolveAgents({ explicit: explicitAgents, isInteractive, prompts: p })
+    if (!agents) exitCancelled("Setup cancelled.")
+    if (!isInteractive || explicitAgents) {
+      p.log.step(`Install skills for which agents?\n${pc.dim(agents.map(id => AGENTS[id].displayName).join(", "))}`)
+    }
+  } else {
+    p.log.step(`Install skills for which agents?\n${pc.dim("none (--no-skills)")}`)
   }
 
   await mkdir(CSB_ROOT, { recursive: true })
@@ -2149,10 +2336,12 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
   await writeManifest(targetDir, managedEntries({ vault: targetDir, template: TEMPLATE, localSkills: LOCAL_SKILLS, skillDirs: PROJECT_SKILL_DIRS }), version)
 
   // Install global skills (version-aware — prompts to update when versions differ)
-  spin.start("Installing global skills")
-  const skillResult = await installGlobalSkills({ isInteractive, agents, copy })
-  spin.stop(`Global skills ${globalSkillSummary(skillResult)}`)
-  p.log.message(summarizeAgentInstall(agents, skillResult.links, toDisplayPath))
+  if (skills) {
+    spin.start("Installing global skills")
+    const skillResult = await installGlobalSkills({ isInteractive, agents, copy })
+    spin.stop(`Global skills ${globalSkillSummary(skillResult)}`)
+    p.log.message(summarizeAgentInstall(agents, skillResult.links, toDisplayPath))
+  }
 
   // Git init
   spin.start("Initializing git repo")
@@ -2178,7 +2367,7 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
       const authCheck = spawnSync("gh", ["auth", "status"], { stdio: "pipe" })
       let loggedIn = authCheck.status === 0
 
-      if (!loggedIn) {
+      if (!loggedIn && isInteractive) {
         p.log.info("Not logged in to GitHub. Starting login...")
         loggedIn = runInteractive(["gh", "auth", "login"], targetDir)
       }
@@ -2232,6 +2421,21 @@ async function createBrain(initialName, { agents: explicitAgents = null, copy = 
   spin.start("Registering brain in config")
   await writeConfig(targetName, targetDir, qmdPath, gitRemote)
   spin.stop(`Config updated → ${pc.dim(toDisplayPath(CSB_CONFIG))}`)
+
+  // Register the csb MCP server (stdio) with the agents found on this machine,
+  // so they can search and write every brain. Idempotent across brains.
+  if (mcp) {
+    try {
+      const { results } = registerMcp({})
+      if (results.length) {
+        p.log.step(`MCP server ${pc.cyan("csb")} registered\n${results.map(r => r.ok ? pc.dim(`${r.agent} (${r.detail})`) : pc.yellow(`${r.agent}: ${r.detail}`)).join("\n")}`)
+      } else {
+        p.log.info(`No MCP agent found to register with. Later: ${pc.cyan("csb mcp install")}`)
+      }
+    } catch (err) {
+      p.log.warn(`Couldn't register the MCP server (${err.message}). Run ${pc.cyan("csb mcp install")} later.`)
+    }
+  }
 
   // Next steps. `csb` only exists after a global install; npx users get the
   // npx form so the command they copy works.
@@ -2291,6 +2495,10 @@ const SUBCOMMANDS = new Set([
   "skills",
   "git-token",
   "upgrade",
+  "mcp",
+  "rebuild",
+  "search",
+  ...Object.keys(TWINS),
 ])
 // Words a brain can't be named: every subcommand and alias, plus a few
 // likely future ones, so `csb <name>` never shadows a command.
@@ -2309,6 +2517,12 @@ async function main() {
     return
   }
 
+  // The twins print their vault script's own help.
+  if (TWINS[cmd]) {
+    await cmdTwin(cmd, rest)
+    return
+  }
+
   // Per-subcommand --help / -h — intercept before any prompts run.
   if (SUBCOMMANDS.has(cmd) && hasHelpFlag(rest, cmd === "exec" || cmd === "qmd")) {
     const topicMap = { list: "ls", remove: "rm", default: "use", switch: "use" }
@@ -2317,7 +2531,7 @@ async function main() {
   }
 
   if (cmd === "ls" || cmd === "list") {
-    await listBrains()
+    await listBrains(rest)
     return
   }
   if (cmd === "rm" || cmd === "remove") {
@@ -2353,7 +2567,7 @@ async function main() {
     return
   }
   if (cmd === "doctor") {
-    await cmdDoctor()
+    await cmdDoctor(rest)
     return
   }
   if (cmd === "lint") {
@@ -2364,6 +2578,14 @@ async function main() {
     await cmdReindex(rest)
     return
   }
+  if (cmd === "rebuild") {
+    await cmdRebuild(rest)
+    return
+  }
+  if (cmd === "search") {
+    await cmdSearch(rest)
+    return
+  }
   if (cmd === "skills") {
     await cmdSkills(rest)
     return
@@ -2372,12 +2594,31 @@ async function main() {
     await cmdUpgrade(rest)
     return
   }
+  if (cmd === "mcp") {
+    await cmdMcp(rest, { printHelp })
+    return
+  }
   // `csb create [<name>] [--agent <ids>] [--copy]`, or the `csb [<name>] …` shortcut
   const createArgs = cmd === undefined || cmd === "create" ? rest : [cmd, ...rest]
-  const { agents, copy, rest: positional } = parseAgentFlags(createArgs)
-  const unknownFlag = positional.find(a => a.startsWith("-"))
-  if (unknownFlag) throw new Error(`Unknown option: ${unknownFlag}. Run \`csb help\`.`)
-  await createBrain(positional[0], { agents, copy })
+  const { agents, copy, rest: afterAgents } = parseAgentFlags(createArgs)
+  const opts = { agents, copy, yes: false, remote: null, skills: true, mcp: true }
+  const positional = []
+  for (let i = 0; i < afterAgents.length; i++) {
+    const a = afterAgents[i]
+    if (a === "-y" || a === "--yes") opts.yes = true
+    else if (a === "--no-remote") opts.remote = "none"
+    else if (a === "--remote" || a.startsWith("--remote=")) {
+      const v = a.includes("=") ? a.slice(9) : afterAgents[++i]
+      if (!["github", "cloudflare", "none"].includes(v)) throw new Error("--remote must be github, cloudflare or none.")
+      opts.remote = v
+    }
+    else if (a === "--no-skills") opts.skills = false
+    else if (a === "--no-mcp") opts.mcp = false
+    else if (a.startsWith("-")) throw new Error(`Unknown option: ${a}. Run \`csb help create\`.`)
+    else positional.push(a)
+  }
+  if (opts.yes && !positional[0]) throw new Error("csb create --yes needs a brain name.")
+  await createBrain(positional[0], opts)
 }
 
 main().catch(err => {

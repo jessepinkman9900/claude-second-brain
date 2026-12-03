@@ -28,7 +28,7 @@ ls template/
 ls template/scripts/qmd/ 2>/dev/null || true
 
 # Global skills list and bin names
-grep -n 'GLOBAL_SKILLS' bin/create.js
+grep -n 'GLOBAL_SKILLS\|RETIRED_SKILLS' bin/env.js
 jq -r '.bin | keys[]' package.json
 jq -r '.version' package.json
 ```
@@ -36,7 +36,7 @@ jq -r '.version' package.json
 Also read:
 - `.github/workflows/pack-test.yml` — the workflow being audited
 - `.claude/skills/pack-test/SKILL.md` — coupled checklist/counts
-- A representative global skill (e.g. `template/.claude/skills/brain-ingest/SKILL.md`) — to verify `grep_check` patterns still match
+- A representative global skill (today the only one, `template/.claude/skills/second-brain/SKILL.md`) — to verify `grep_check` patterns still match
 
 ---
 
@@ -49,8 +49,9 @@ For each item below, mark `OK` or `DRIFT`. Record every `DRIFT` with the exact p
 - No `check` line points at a dir that no longer exists.
 
 **Global skill coverage (`pack-test.yml` `check "~/.claude/skills/<name>/SKILL.md"` + `.csb-version` lines):**
-- Every name in `GLOBAL_SKILLS` (from `bin/create.js`) has both a `SKILL.md` check and a `.csb-version` check.
+- Every name in `GLOBAL_SKILLS` (from `bin/env.js`) has both a `SKILL.md` check and a `.csb-version` check.
 - No extra names appear that aren't in `GLOBAL_SKILLS`.
+- Every name in `RETIRED_SKILLS` has an absent check in the vault, so a retired skill can't ship again.
 - Corresponding `grep_check` / `absent_check` loops iterate the same set.
 
 **`grep_check` patterns:**

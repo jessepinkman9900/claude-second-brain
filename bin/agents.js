@@ -259,15 +259,20 @@ async function copyInto(srcDir, destDir) {
 }
 
 // Write a skill's canonical global copy at ~/.agents/skills/<name>.
+// `files` maps paths relative to the skill dir (references/ingest.md) to content.
 export async function writeCanonicalSkill(name, files) {
   const dir = join(CANONICAL_GLOBAL_DIR, name)
   // If an older install left a symlink here, replace it with a real dir.
   try {
     if ((await lstat(dir)).isSymbolicLink()) await rm(dir, { force: true })
   } catch { /* missing */ }
+  // Replace the whole dir so files a newer release dropped don't linger.
+  await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
   for (const [file, content] of Object.entries(files)) {
-    await writeFile(join(dir, file), content, "utf8")
+    const dest = join(dir, file)
+    await mkdir(dirname(dest), { recursive: true })
+    await writeFile(dest, content)
   }
   return dir
 }
@@ -297,6 +302,7 @@ export async function linkGlobalSkill(id, name, { copy = false } = {}) {
 // Project installs always copy — vaults are git repos, and real files sync
 // across machines where symlinks may not. Returns the list of dirs written.
 export async function installProjectSkills(root, srcSkillsDir, skillNames, agents) {
+  if (!skillNames.length) return []
   const srcResolved = resolve(srcSkillsDir)
   const targets = [...new Set(agents.map(id => AGENTS[id].skillsDir))]
   const written = []
