@@ -1,4 +1,4 @@
-name: Test
+name: NPM - test
 
 on:
   pull_request:
