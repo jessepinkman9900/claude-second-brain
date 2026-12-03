@@ -8,8 +8,8 @@ export const flow = {
   outputsHeading: 'Your agents',
   inputs: [
     { icon: 'newspaper', label: 'Articles' },
-    { icon: 'file-text', label: 'PDFs' },
-    { icon: 'notebook-pen', label: 'Notes' },
+    { icon: 'page', label: 'PDFs' },
+    { icon: 'notebook', label: 'Notes' },
     { icon: 'obsidian', label: 'Obsidian', color: '#7C3AED' },
     { icon: 'git', label: 'Git', color: '#F05032' },
   ],
