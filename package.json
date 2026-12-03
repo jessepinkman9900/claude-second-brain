@@ -1,6 +1,6 @@
 {
   "name": "claude-second-brain",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "The fastest way to start your personal knowledge base (a Karpathy-style LLM wiki) powered by Obsidian, any AI coding agent (Claude Code, Codex, Cursor, Copilot, …), qmd, and git.",
   "keywords": [
     "ai",
