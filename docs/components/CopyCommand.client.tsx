@@ -29,24 +29,25 @@ export function CopyCommand(props: { command: string }) {
         {agents.map((agent) => (
           <span className="csb-hero-agent" key={agent.key} title={agent.name}>
             <svg
-              viewBox="0 0 24 24"
+              viewBox={icons[agent.key]?.viewBox}
               width="14"
               height="14"
               style={agent.color ? { color: agent.color } : undefined}
-              // biome-ignore lint/security/noDangerouslySetInnerHtml: static icon markup from @iconify-json
-              dangerouslySetInnerHTML={{ __html: icons[agent.key] ?? '' }}
+              // biome-ignore lint/security/noDangerouslySetInnerHtml: static icon markup from diagram-icons.ts
+              dangerouslySetInnerHTML={{ __html: icons[agent.key]?.body ?? '' }}
             />
           </span>
         ))}
       </span>
       <code>{copied ? 'Copied!' : command}</code>
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {/* Copy and check, drawn at 16 px (rules in ICONS.md). */}
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         {copied ? (
-          <path d="M20 6 9 17l-5-5" />
+          <path fill="none" d="M3 8.5l3.25 3.25L13 4.75" />
         ) : (
           <>
-            <rect width="14" height="14" x="8" y="8" rx="2" />
-            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+            <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.75" />
+            <path fill="none" d="M2.25 10V4a1.75 1.75 0 0 1 1.75-1.75h6" />
           </>
         )}
       </svg>

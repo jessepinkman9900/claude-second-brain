@@ -32,10 +32,11 @@ function Tile(props: { name: string; x: number; y: number; color?: string | unde
         y={10}
         width={20}
         height={20}
-        viewBox="0 0 24 24"
+        viewBox={icons[name]?.viewBox}
+        fill="none"
         style={color ? { color } : undefined}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: static icon markup from @iconify-json
-        dangerouslySetInnerHTML={{ __html: icons[name] ?? '' }}
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: static icon markup from diagram-icons.ts
+        dangerouslySetInnerHTML={{ __html: icons[name]?.body ?? '' }}
       />
     </g>
   )
