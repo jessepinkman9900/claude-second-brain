@@ -113,6 +113,13 @@ export default defineConfig({
       ],
     },
     {
+      text: 'Guides',
+      items: [
+        { text: 'Set up an LLM wiki', link: '/guides/karpathy-llm-wiki' },
+        { text: 'LLM wiki tools compared', link: '/guides/llm-wiki-tools' },
+      ],
+    },
+    {
       text: 'Concepts',
       items: [
         { text: 'How it works', link: '/concepts/how-it-works' },
