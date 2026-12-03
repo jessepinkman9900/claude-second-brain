@@ -8,6 +8,15 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 
 - [claude-second-brain: CLI for an AI-maintained Obsidian knowledge base](https://jessepinkman9900.github.io/claude-second-brain/index.md): claude-second-brain is an open-source CLI (npx claude-second-brain) that scaffolds a personal knowledge base: an Obsidian vault and git repo where your AI coding agent (Claude Code, Codex, Cursor, Copilot) maintains a cross-linked wiki (Karpathy's LLM wiki pattern) with local qmd search.
 - [Getting Started](https://jessepinkman9900.github.io/claude-second-brain/getting-started.md): Install and set up claude-second-brain in three steps: scaffold a brain with npx claude-second-brain, generate qmd vector embeddings, and open the folder as an Obsidian vault synced with git.
+- [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
+- [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
+- [How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki.md): How to set up Andrej Karpathy's LLM wiki pattern: an Obsidian vault and git repo where Claude Code, Codex or Cursor maintains a cross-linked markdown wiki, by hand or with one command.
+- [LLM wiki tools compared: claude-second-brain and alternatives](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools.md): An honest comparison of open-source tools for Karpathy's LLM wiki pattern: claude-second-brain, NicholasSpisak/second-brain, obsidian-wiki, nvk/llm-wiki, Claudesidian, and building it yourself.
+- [GitHub remote](https://jessepinkman9900.github.io/claude-second-brain/remotes/github.md): Use a private GitHub repository as the git backend for your claude-second-brain vault, with version history, access from any device, and Obsidian mobile sync.
+- [Cloudflare Artifacts remote](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts.md): Use Cloudflare Artifacts as a git-compatible remote for your claude-second-brain vault, so your notes never touch GitHub. Covers setup, tokens, and csb git-token.
+- [Obsidian](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian.md): Open a claude-second-brain vault in Obsidian: what the bundled .obsidian config turns on, how the wiki's frontmatter and wikilinks show up in graph view and backlinks, and what to leave alone.
+- [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git.md): How the obsidian-git plugin bundled with every claude-second-brain vault auto-commits, pulls and pushes your notes, which settings it ships with, and how to change them.
+- [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud.md): Read your claude-second-brain wiki on iPhone and iPad through iCloud Drive: keep a second clone in Obsidian's iCloud folder that obsidian-git on your Mac keeps in sync, with git kept out of iCloud.
 - [Commands](https://jessepinkman9900.github.io/claude-second-brain/cli.md): Reference for the claude-second-brain CLI (alias csb): every command to create, list, switch and remove brains, install agent skills, run qmd, print paths, renew Cloudflare Artifacts git tokens, upgrade existing brains, and run csb doctor.
 - [csb create](https://jessepinkman9900.github.io/claude-second-brain/cli/create.md): csb create makes a new claude-second-brain: scaffolds the vault, installs dependencies, registers qmd collections, sets up a GitHub or Cloudflare Artifacts remote, and installs agent skills.
 - [csb ls](https://jessepinkman9900.github.io/claude-second-brain/cli/ls.md): csb ls lists every claude-second-brain brain registered in config.toml with its path, creation date and git remote, and marks the default brain.
@@ -22,15 +31,6 @@ It is not a RAG system or a chatbot over your notes. The agent follows a schema 
 - [csb reindex](https://jessepinkman9900.github.io/claude-second-brain/cli/reindex.md): csb reindex refreshes the qmd search index for one or more brains, or any vault folder, from any directory: it re-scans new and changed files and regenerates embeddings.
 - [csb upgrade](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade.md): csb upgrade brings an existing claude-second-brain brain up to the installed release: schema, vault skills, qmd scripts, .gitignore and global skills, keeping your edits and notes.
 - [csb doctor](https://jessepinkman9900.github.io/claude-second-brain/cli/doctor.md): csb doctor checks the tools, config.toml, registered brains, qmd indexes and installed agent skills that claude-second-brain needs, and prints a fix for each problem.
-- [How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki.md): How to set up Andrej Karpathy's LLM wiki pattern: an Obsidian vault and git repo where Claude Code, Codex or Cursor maintains a cross-linked markdown wiki, by hand or with one command.
-- [LLM wiki tools compared: claude-second-brain and alternatives](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools.md): An honest comparison of open-source tools for Karpathy's LLM wiki pattern: claude-second-brain, NicholasSpisak/second-brain, obsidian-wiki, nvk/llm-wiki, Claudesidian, and building it yourself.
-- [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works.md): How claude-second-brain works: raw sources flow through your AI agent into a cross-linked wiki, qmd indexes every page for hybrid search, and git syncs the vault to Obsidian and every device.
-- [Wiki schema](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema.md): The wiki schema your agent follows: directory layout, page types, YAML frontmatter fields, naming and wikilink rules, contradiction callouts, and the hard rules from CLAUDE.md.
-- [GitHub remote](https://jessepinkman9900.github.io/claude-second-brain/remotes/github.md): Use a private GitHub repository as the git backend for your claude-second-brain vault, with version history, access from any device, and Obsidian mobile sync.
-- [Cloudflare Artifacts remote](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts.md): Use Cloudflare Artifacts as a git-compatible remote for your claude-second-brain vault, so your notes never touch GitHub. Covers setup, tokens, and csb git-token.
-- [Obsidian](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian.md): Open a claude-second-brain vault in Obsidian: what the bundled .obsidian config turns on, how the wiki's frontmatter and wikilinks show up in graph view and backlinks, and what to leave alone.
-- [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git.md): How the obsidian-git plugin bundled with every claude-second-brain vault auto-commits, pulls and pushes your notes, which settings it ships with, and how to change them.
-- [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud.md): Read your claude-second-brain wiki on iPhone and iPad through iCloud Drive: keep a second clone in Obsidian's iCloud folder that obsidian-git on your Mac keeps in sync, with git kept out of iCloud.
 - [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills.md): The Agent Skills that run the claude-second-brain wiki in Claude Code, Codex, Cursor, Copilot and other agents: ingest, remember, search, refresh, rebuild and lint, plus how to install and update them.
 - [/brain-ingest](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest.md): The /brain-ingest skill: check the log so nothing is ingested twice, read a new source or URL, write a source summary page, update affected pages, flag contradictions, log it, and commit.
 - [/brain-remember](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember.md): The /brain-remember skill: save the decisions, learnings and open questions from the current agent conversation into the wiki as a conversation source page, then fold them into related pages.
@@ -62,6 +62,14 @@ npx claude-second-brain
 
 [Get started](https://jessepinkman9900.github.io/claude-second-brain/getting-started) · Want the details first? [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works) · [CLI reference](https://jessepinkman9900.github.io/claude-second-brain/cli) · [GitHub](https://github.com/jessepinkman9900/claude-second-brain)
 
+You've been reading papers, articles, and books for years. Drop a source in, run [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest), and your agent reads it, extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
+
+## How this is different
+
+This is not a RAG system. It's not a chatbot over your notes. It's an actively maintained, cross-linked wiki — five structured page types, YAML frontmatter, and a set of [agent skills](https://jessepinkman9900.github.io/claude-second-brain/skills) that run the whole thing from Claude Code, Codex, Cursor, Copilot, or any agent that supports [Agent Skills](https://agentskills.io).
+
+The schema ([CLAUDE.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/CLAUDE.md)) is the "idea file" from Andrej Karpathy's [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern ([announcement](https://x.com/karpathy/status/2040470801506541998?s=20)). Your agent reads it every session (other agents reach it through `AGENTS.md`). See [how to set up an LLM wiki](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki) and [how it compares to other LLM wiki tools](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools).
+
 Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.
 
 **Your sources:**
@@ -82,29 +90,12 @@ Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; yo
 * Copilot
 * Gemini
 
-One command gives you a fully wired knowledge system:
-
-* **Your AI agent** (Claude Code, Codex, Cursor, …) ingests your sources and maintains a cross-linked wiki
-* **qmd** powers local semantic search (vector + BM25)
-* The scaffolded folder **is your Obsidian vault** — open it directly, with [obsidian-git](https://github.com/Vinzent03/obsidian-git) pre-configured for seamless sync
-* **Git** ([GitHub](https://github.com), [Cloudflare Artifacts](https://developers.cloudflare.com/artifacts/), or any remote) is the source of truth — version history, anywhere access, and a backup you control
-
-You've been reading papers, articles, and books for years. Drop a source in, run [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest), and your agent reads it — extracts what matters, cross-links it to everything you already know, and files it. Ask a question six months later and get cited answers, not a list of files to re-read.
-
-> claude-second-brain is a ready-made setup of Andrej Karpathy's [LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) pattern ([announcement](https://x.com/karpathy/status/2040470801506541998?s=20)): share an "idea file" with an LLM agent and let it build and maintain your knowledge base. See [how to set up an LLM wiki](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki) and [how it compares to other LLM wiki tools](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools).
-
-## How this is different
-
-This is not a RAG system. It's not a chatbot over your notes. It's an actively maintained, cross-linked wiki — five structured page types, YAML frontmatter, and a set of [agent skills](https://jessepinkman9900.github.io/claude-second-brain/skills) — usable from Claude Code, Codex, Cursor, Copilot, or any agent that supports [Agent Skills](https://agentskills.io) — that run the whole thing.
-
-The schema ([CLAUDE.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/CLAUDE.md)) is that idea file. Your agent reads it every session (other agents reach it through `AGENTS.md`).
-
 ## The stack
 
 | Tool | Role |
 | --- | --- |
 | **Your agent** (Claude Code, Codex, Cursor, Copilot, …) | Reads sources, writes wiki pages, cross-links, flags contradictions |
-| **qmd** | Local hybrid search (vector + BM25) across your entire wiki |
+| **qmd** | Local semantic search (vector + BM25) across your entire wiki |
 | **Obsidian** | Graph view, backlinks, mobile reading — offline, no extra sync |
 | **Git** (GitHub, Cloudflare Artifacts, …) | Source of truth — version history, your agent anywhere, Obsidian sync |
 
@@ -190,6 +181,496 @@ See the [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/c
 **Read anywhere — Obsidian desktop and mobile.** Open the repo as an Obsidian vault. The bundled `.obsidian` folder pre-configures [obsidian-git](https://github.com/Vinzent03/obsidian-git) — no setup required. Your wiki syncs automatically on every commit. For iPhone and iPad, see [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud).
 
 **Browse anywhere — your git host.** It's a plain git repo. On GitHub (or any host with a web UI), view and edit files directly in the browser at any time.
+
+<!-- Source: /concepts/how-it-works -->
+
+# How it works
+
+Sources go in on the left, your agent synthesizes them into the wiki, qmd indexes every page into a local hybrid search index, and git makes the whole vault editable from Obsidian and your agent on any device.
+
+Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.
+
+**Your sources:**
+
+* Articles
+* PDFs
+* Notes
+* Obsidian
+* Git
+
+**In the middle:** Your brain (wiki + qmd)
+
+**Your agents:**
+
+* Claude Code
+* Codex
+* Cursor
+* Copilot
+* Gemini
+
+## The ingest loop, zoomed in
+
+```
+┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
+│ Drop in a source │    │ /brain-ingest    │    │ Wiki grows       │
+│                  │    │                  │    │                  │
+│ · article        │───▶│ reads + extracts │───▶│ · cross-linked   │
+│ · PDF            │    │ key knowledge    │    │ · contradictions │
+│ · personal note  │    │                  │    │   flagged        │
+│                  │    │                  │    │ · syntheses      │
+└──────────────────┘    └──────────────────┘    └──────────────────┘
+```
+
+Query it anytime with `/brain-search`. Get answers with inline `[[wiki/page]]` citations, not a list of files.
+
+## Directory layout
+
+```
+my-brain/
+├── CLAUDE.md              ← The schema. Your agent reads this every session.
+├── raw-sources/           ← Your raw inputs. The agent never modifies these.
+│   ├── articles/
+│   ├── pdfs/
+│   └── personal/
+├── wiki/                  ← The agent owns this entirely.
+│   ├── index.md
+│   ├── log.md
+│   ├── overview.md
+│   ├── sources/
+│   └── qa/
+└── scripts/qmd/           ← Semantic search setup and re-indexing
+```
+
+<!-- Source: /concepts/schema -->
+
+# Wiki schema
+
+The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/CLAUDE.md) — your agent reads it at the start of every session (agents that look for `AGENTS.md` are pointed to it). This page is a readable summary.
+
+## Page types
+
+| Type | File | Purpose |
+| --- | --- | --- |
+| `overview` | `wiki/overview.md` | Evolving high-level synthesis |
+| `topic` | `wiki/[concept].md` | A concept, domain, or idea |
+| `entity` | `wiki/[name].md` | A person, tool, company, or project |
+| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
+| `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
+
+Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
+
+## Frontmatter
+
+Every wiki page has YAML frontmatter:
+
+```yaml
+---
+type: overview | topic | entity | source-summary | qa | admin
+tags: [tag1, tag2]
+sources: ["[[wiki/sources/source-slug]]"]
+related: ["[[wiki/related-page]]"]
+updated: YYYY-MM-DD
+---
+```
+
+## Naming conventions
+
+* **File names** — kebab-case, all lowercase. `machine-learning-ops.md`, not `MachineLearningOps.md`.
+* **Links** — always Obsidian `[[wikilinks]]` for internal cross-references. Full paths from vault root: `[[wiki/distributed-systems]]`.
+* **Sections** — `##` for top-level, `###` for subsections.
+* **Contradictions** — flagged with a `> [!WARNING] Contradiction` callout. Both claims and their sources are stated.
+* **Uncertainty** — claims the model isn't sure about are marked with `[?]` inline.
+
+## Directory layout
+
+```
+my-brain/
+├── CLAUDE.md              ← The schema
+├── raw-sources/           ← Immutable raw inputs
+│   ├── articles/
+│   ├── pdfs/
+│   └── personal/
+└── wiki/                  ← Agent-owned knowledge base
+    ├── index.md
+    ├── log.md
+    ├── overview.md
+    ├── sources/
+    └── qa/
+```
+
+## Hard rules
+
+1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs. The one write allowed is saving a fetched URL there as a new file during ingest.
+2. Only `wiki/` is owned by the agent; the rest of the vault is untouched.
+3. `wiki/log.md` is append-only, never overwritten.
+4. One source summary per ingested source in `wiki/sources/` — never merged.
+5. Every wiki page has frontmatter with at least `type` and `updated`.
+6. Cross-link aggressively — if a topic has (or should have) a page, link it with `[[wiki/page]]`.
+7. Pages are **synthesis**, not transcription.
+
+<!-- Source: /guides/karpathy-llm-wiki -->
+
+# How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?
+
+Run `npx claude-second-brain`. It creates a folder that is an Obsidian vault and a git repo, with the schema file, the folder layout, local search and the agent skills for Karpathy's LLM wiki already in place, so you can open Claude Code (or Codex, Cursor, Copilot) in it and ingest your first source.
+
+You can also build the same thing by hand. The rest of this page shows both ways and what each step does.
+
+## What the LLM wiki pattern is
+
+Andrej Karpathy published [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), an "idea file" you paste into your coding agent. Instead of retrieving chunks of raw documents at question time (RAG), the agent reads each source once and keeps a persistent wiki of markdown pages up to date: source summaries, topic and entity pages, cross-links, and flagged contradictions. You pick the sources and ask the questions. The agent does the summarizing, cross-referencing and filing. Obsidian is where you read it.
+
+The pattern has three layers:
+
+| Layer | What it holds | Who writes it |
+| --- | --- | --- |
+| Raw sources | Articles, papers, notes, transcripts | You. The agent never edits them |
+| The wiki | Markdown pages with `[[wikilinks]]`, an index and a log | The agent |
+| The schema | `CLAUDE.md` (or `AGENTS.md`): page types, naming, workflows | You and the agent, over time |
+
+## Option 1: one command
+
+```bash
+npx claude-second-brain
+```
+
+This takes a few minutes and gives you:
+
+* **The folders**: `raw-sources/` (immutable inputs) and `wiki/` with `sources/`, `qa/`, `index.md`, `log.md` and `overview.md`. See [Wiki folder structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema).
+* **The schema**: a `CLAUDE.md` with page types (overview, topic, entity, source summary, Q\&A), YAML frontmatter, and the ingest, query and lint workflows. Codex and other agents read it through `AGENTS.md`.
+* **Agent skills** for the three operations Karpathy describes: [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) (ingest), [`/brain-search`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) (query) and [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) (lint), plus [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) to save what you learned in a coding session. They install for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and [other agents](https://jessepinkman9900.github.io/claude-second-brain/cli/skills#supported-agents).
+* **Local search** with [qmd](https://github.com/tobi/qmd), the hybrid BM25 and vector search engine the gist suggests once the index file stops being enough. Run `csb reindex` once to download the models (about 2 GB).
+* **Obsidian and git**: the folder opens as a vault, [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) is pre-configured, and setup can create a private [GitHub](https://jessepinkman9900.github.io/claude-second-brain/remotes/github) or [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) remote.
+
+Then:
+
+1. Open the folder in Obsidian (Open folder as vault).
+2. Save an article into `raw-sources/articles/` (the [Obsidian Web Clipper](https://obsidian.md/clipper) works well for this).
+3. Open your agent in the folder and run `/brain-ingest`.
+
+Full steps are in [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started).
+
+## Option 2: by hand
+
+If you want to understand every rule, or want a different layout:
+
+1. Make a folder, run `git init`, and open it as an Obsidian vault.
+2. Create `raw/` for sources and `wiki/` with an `index.md` and a `log.md`.
+3. Paste the [gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) into Claude Code and ask it to write a `CLAUDE.md` for your domain: page types, file naming, how to cite sources, and what to do on ingest, query and lint.
+4. Ingest 10 to 20 sources, read the pages it writes, and tighten the schema.
+5. Add search (qmd, or a small script) when the wiki outgrows the index file.
+
+This is a few hours of setup. claude-second-brain is this process already done, with the schema and skills it produced kept up to date by `csb upgrade`.
+
+## Limits
+
+* The agent costs tokens on every ingest. A long PDF can take a few minutes and a large part of a context window.
+* First-time `csb reindex` downloads about 2 GB of models, and embeddings run on your machine.
+* The wiki is only as good as your schema and your sources. Read the first pages the agent writes and correct the schema early.
+* This is a single-user, local-first setup. There is no hosted app, sharing, or multi-user editing beyond what git gives you.
+
+## Related
+
+* [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works)
+* [LLM wiki tools compared](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools)
+* [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills)
+
+<!-- Source: /guides/llm-wiki-tools -->
+
+# LLM wiki tools compared: claude-second-brain and alternatives
+
+Several open-source projects set up [Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), where an AI coding agent maintains a cross-linked markdown wiki in an Obsidian vault. They split into two kinds: tools that **create a whole vault** (claude-second-brain, obsidian-wiki, Claudesidian) and **skill packs or protocol files** you add to your agent (NicholasSpisak/second-brain, nvk/llm-wiki). This page compares them from each project's own README, as of December 2026. All of them are MIT licensed.
+
+## At a glance
+
+| Tool | Install | What you get | Search |
+| --- | --- | --- | --- |
+| **claude-second-brain** | `npx claude-second-brain` | A new vault with the schema, skills, `git init` and obsidian-git set up, plus an optional private GitHub or Cloudflare Artifacts remote | qmd, set up for you |
+| [second-brain](https://github.com/NicholasSpisak/second-brain) (NicholasSpisak) | `npx skills add NicholasSpisak/second-brain` | Four skills; a `/second-brain` wizard creates the vault from inside your agent | qmd, optional |
+| [obsidian-wiki](https://github.com/Ar9av/obsidian-wiki) (Ar9av) | `pip install obsidian-wiki` | A Python CLI with 39 skills, a local web viewer, graph exports and MCP serving | QMD, optional |
+| [llm-wiki](https://github.com/nvk/llm-wiki) (nvk) | Claude Code or Codex plugin, or copy `AGENTS.md` | One wiki per topic, parallel research agents, bulk collection ingest | Done by the agent |
+| [Claudesidian](https://github.com/heyitsnoah/claudesidian) | `git clone` the starter vault | A PARA-organized vault with a setup wizard and skills, aimed at thinking and writing | Done by the agent |
+| DIY from the gist | Paste the gist into your agent | Whatever you and your agent build | Add qmd or a script later |
+
+All of them work with Claude Code and Codex. Most install as [Agent Skills](https://agentskills.io), so they also run in Cursor and other coding agents; llm-wiki covers other agents with a portable `AGENTS.md`.
+
+## When to pick which
+
+* **You want a working vault in one command, with search and git sync done**: claude-second-brain. Setup asks every question up front and then runs unattended, and `csb upgrade` brings an existing brain up to date when the template changes.
+* **You want to stay inside your agent and not install a CLI**: NicholasSpisak/second-brain. Its wizard runs as a skill.
+* **You want a browser viewer, graph exports, or to serve the vault over MCP**: obsidian-wiki.
+* **You research many separate topics and want each one isolated, with parallel research agents**: nvk/llm-wiki.
+* **You mostly write and think in your vault, and want PARA folders rather than a source-and-wiki split**: Claudesidian.
+* **You want to learn the pattern and own every rule**: build it from the gist. See [option 2 here](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki#option-2-by-hand).
+
+## What claude-second-brain does differently
+
+* **The vault is the git repo.** History, review of every agent edit, and access from cloud agents and phones come from git, not from a sync service. See [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works).
+* **Search is part of the setup.** qmd collections are registered on create, and the skills call qmd through the CLI, so search works the same from any folder.
+* **Skills install once for every agent.** One copy in `~/.agents/skills`, symlinked into each agent's skills folder. See [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/cli/skills).
+* **It is a template you can upgrade.** [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade) updates the schema, skills and scripts in an existing brain to the latest release, and keeps the files you edited unless you choose the new version.
+
+## Limits of claude-second-brain
+
+* It needs Node 22 and pnpm 10 (or it installs them with mise), and about 2 GB for the local search models.
+* There is no web viewer or MCP server. You read the wiki in Obsidian or on your git host.
+* One schema ships with it. You can edit `CLAUDE.md`, and `csb upgrade` keeps your version, but then you merge later schema changes yourself.
+
+## Related
+
+* [How do I set up Karpathy's LLM wiki?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki)
+* [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started)
+
+<!-- Source: /remotes/github -->
+
+# GitHub remote
+
+GitHub is the default Git backend for claude-second-brain. Your vault is stored as a private GitHub repository — you get version history, access from any device, and Obsidian mobile sync via the bundled Git plugin.
+
+## Prerequisites
+
+* A [GitHub account](https://github.com/join)
+* [`gh` CLI](https://cli.github.com/) — used for authentication and repo creation during setup
+
+## Setup (automatic)
+
+When you run `npx claude-second-brain` and select **GitHub** as your remote, the CLI handles everything:
+
+1. Checks `gh auth status` — runs `gh auth login` if not authenticated
+2. Creates a private repo: `gh repo create <name> --private --source=. --remote=origin --push`
+3. Pushes the initial commit
+
+## Manual setup
+
+If you skipped GitHub during setup, or `gh` wasn't installed, connect it manually:
+
+```bash
+# With gh CLI
+gh repo create my-brain --private --source=. --remote=origin --push
+
+# Without gh CLI
+git remote add origin https://github.com/you/my-brain.git
+git push -u origin main
+```
+
+## Syncing from Obsidian
+
+The vault ships with [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) enabled, so Obsidian commits, pulls and pushes on a schedule.
+
+For iPhone and iPad, see [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud).
+
+<!-- Source: /remotes/cloudflare-artifacts -->
+
+# Cloudflare Artifacts remote
+
+[Cloudflare Artifacts](https://developers.cloudflare.com/artifacts/) is a git-compatible object storage remote. It's a good choice if you don't want to use GitHub — your vault data stays on Cloudflare's infrastructure and never touches GitHub.
+
+## Prerequisites
+
+* A [Cloudflare account](https://dash.cloudflare.com/sign-up) on the **Workers Paid** plan (required for Artifacts)
+* Either `wrangler login` (the CLI runs it for you and requests `artifacts:write`), or `CLOUDFLARE_API_TOKEN` set to an [API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) with **Artifacts › Read** and **Artifacts › Edit**
+* If your login can see more than one account, set `CLOUDFLARE_ACCOUNT_ID` (or pick it when prompted)
+* `wrangler` CLI — if not installed, the setup wizard falls back to `npx wrangler` automatically
+
+## Setup (automatic)
+
+When you run `npx claude-second-brain` and select **Cloudflare Artifacts** as your remote, the CLI handles everything:
+
+1. Checks wrangler auth (logs you in and requests the `artifacts:write` scope if needed)
+2. Resolves your account ID and creates a new Artifacts repo via the [Artifacts REST API](https://developers.cloudflare.com/artifacts/api/rest-api/) (`api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/artifacts/…`)
+3. Runs `git remote add origin <remote-url>`
+4. Pushes the initial commit
+5. Mints a 90-day git token and saves it in the vault's `.git/config`, so `git push` / `git pull` just work
+
+## Manual setup
+
+If you skipped Cloudflare Artifacts during setup, or setup failed, you can connect an existing brain by hand. These are the same [REST API](https://developers.cloudflare.com/artifacts/api/rest-api/) calls the CLI makes:
+
+```bash
+# 1. Credentials: a wrangler login token (or your own CLOUDFLARE_API_TOKEN) and your account ID
+export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-$(npx wrangler auth token)}"
+export CLOUDFLARE_ACCOUNT_ID=<your-account-id>   # shown by `npx wrangler whoami`
+API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/artifacts
+
+# 2. Create the namespace (skip if it already exists)
+curl -s -X POST "$API/namespaces" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"namespace":"default"}'
+
+# 3. Create the repo. The response's result.remote is the git URL and result.token a 24-hour push token
+curl -s -X POST "$API/namespaces/default/repos" \
+  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"my-brain","default_branch":"main"}'
+
+# 4. From the vault root: add the remote and push with that token
+git remote add origin <result.remote>   # https://<ACCOUNT_ID>.artifacts.cloudflare.net/git/default/my-brain.git
+git -c http.extraHeader="Authorization: Bearer <result.token>" push -u origin main
+
+# 5. Save a 90-day token so plain git push / git pull (and obsidian-git) work
+csb git-token my-brain
+```
+
+To remove the repo later: `curl -X DELETE "$API/namespaces/default/repos/my-brain" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"`.
+
+## Renewing the git token
+
+Artifacts git tokens expire (csb mints them for 90 days; Cloudflare allows up to 1 year). When `git push` or `git pull` starts failing with an auth error, renew it:
+
+```bash
+csb git-token            # default brain
+csb git-token my-brain   # a specific brain
+```
+
+This mints a new repo-scoped token with your wrangler login (or `CLOUDFLARE_API_TOKEN`) and stores it for the brain's remote as `http.<remote>.extraHeader` in the vault's `.git/config` — local only, never committed. Plain `git push` / `git pull` (and obsidian-git) work again until it expires.
+
+Options: `--ttl <duration>` for a different lifetime (seconds, or `12h`, `90d`, `1y`; max 1 year), `--read` for a read-only token, `--print` to print the token instead of saving it (e.g. for another machine: `git -c http.extraHeader="Authorization: Bearer $(csb git-token --print)" pull`).
+
+## Namespace
+
+During setup, the CLI asks for an **Artifacts namespace** (default: `default`). Namespaces scope repos within your Cloudflare account — useful if you manage multiple projects. For personal use, the default is fine.
+
+## If setup fails
+
+If the repo can't be created or the first push fails, the CLI still creates the brain locally but says so in a warning, lists the fix in **Next steps**, and exits non-zero. A `403` / `Authentication error` usually means Artifacts isn't enabled on the account (Workers Paid plan), the token is missing the Artifacts permission, or `CLOUDFLARE_ACCOUNT_ID` points at another account. A `404` / `Namespace is not active` means the namespace was deleted; the CLI recreates it and retries automatically, and if that still fails, wait a minute (deletion can take a moment to finish) or pick another namespace. Fix it, then `csb rm <name>` and re-run, or add any other git remote by hand.
+
+<!-- Source: /integrations/obsidian -->
+
+# Obsidian
+
+Every brain is an [Obsidian](https://obsidian.md) vault. There's nothing to import: open the folder and the wiki your agent maintains is there, with working links, backlinks and graph view.
+
+## Open your brain
+
+1. Find the brain's folder: `csb path` (for example `~/.claude-second-brain/my-brain`).
+2. In Obsidian, choose **Open folder as vault** and pick that folder.
+3. Trust the vault's plugins when Obsidian asks, so the bundled [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) plugin can run.
+
+## What's preconfigured
+
+The vault ships with a `.obsidian/` folder, so a fresh brain opens ready to use:
+
+* **Core plugins on**: file explorer, search, quick switcher, graph view, backlinks, outgoing links, tags, properties, page preview, outline, daily notes, templates, bookmarks, canvas and file recovery.
+* **Community plugin**: [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git), set to commit, pull and push on its own.
+* **Obsidian Sync and Publish off**: the brain syncs through git, and optionally [iCloud](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud) for your phone. Don't turn on Obsidian Sync as well: two sync systems on one vault fight over the same files.
+* **Per-device state ignored**: `.obsidian/workspace.json` (open tabs and panes) is in `.gitignore`, so each device keeps its own layout without sync conflicts.
+
+## How the wiki looks in Obsidian
+
+The schema in `CLAUDE.md` is written for Obsidian:
+
+* Agents link pages with `[[wiki/page]]` wikilinks, so **backlinks** and **graph view** show how topics, entities and sources connect.
+* Every wiki page has YAML frontmatter (`type`, `tags`, `sources`, `related`, `updated`), which shows up in the **properties** panel and the **tag pane**.
+* Contradictions are `> [!WARNING] Contradiction` callouts, which Obsidian renders as warning boxes.
+
+See [Wiki Folder Structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema) for the page types and frontmatter.
+
+## Who edits what
+
+* `wiki/` belongs to your agent. Read it in Obsidian, but let the agent write it, so the index, log and cross-links stay consistent.
+* `raw-sources/` is where you drop articles, PDFs and notes for the agent to ingest. Agents never change it.
+* Anything else you keep in the vault (daily notes, ideas, …) is yours. Agents never touch it.
+
+<!-- Source: /integrations/obsidian-git -->
+
+# obsidian-git
+
+Every vault ships with the [obsidian-git](https://github.com/Vinzent03/obsidian-git) community plugin installed and enabled. While Obsidian is open, it commits your changes and syncs them with the brain's git remote ([GitHub](https://jessepinkman9900.github.io/claude-second-brain/remotes/github) or [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts)). Changes your agent pushes from another machine show up in Obsidian without a manual `git pull`.
+
+## Default settings
+
+The plugin's settings live in `.obsidian/plugins/obsidian-git/data.json`:
+
+| Setting | Value | What it does |
+|---|---|---|
+| Auto commit-and-sync interval | 5 minutes | Commits every change, then pulls and pushes |
+| Auto commit after file change | on | The 5-minute timer starts after you stop editing |
+| Auto pull interval | 5 minutes | Pulls from the remote |
+| Pull on startup | on | Pulls when Obsidian opens the vault |
+| Pull before push | on | Avoids rejected pushes |
+| Sync method | rebase | Keeps history linear |
+| Commit message | `vault backup: {{date}}` | Used for automatic commits |
+
+Change any of these in **Settings → Community plugins → Git**.
+
+## Authentication
+
+On desktop, obsidian-git uses the vault's own git config, so it works wherever `git push` works in a terminal:
+
+* **GitHub**: your usual git credentials (`gh auth login` sets these up).
+* **Cloudflare Artifacts**: the token setup saves in `.git/config`. It lasts 90 days. When pushes start failing, run [`csb git-token`](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token).
+
+## On iPhone and iPad
+
+obsidian-git does run on mobile, but its author describes mobile support as very unstable, and it can't use the `rebase` sync method the vault ships with (switch to **Merge** under **Settings → Git** if you try it). For phones and tablets, use [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud) instead, and turn on **Disable on this device** under **Settings → Git → Advanced** on the phone. That setting is stored per device.
+
+## Working alongside your agent
+
+Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) commits each ingest on its own but doesn't push, so obsidian-git's next sync pushes it. Other skills don't commit, so obsidian-git's automatic commits pick up their edits.
+
+* After an ingest, wait for obsidian-git's next sync, or push from the agent's session.
+* If a rebase stops on a conflict, obsidian-git shows an error notice. Fix it in a terminal (`git status`, resolve, `git rebase --continue`), or ask your agent to do it.
+
+## Turn it off
+
+To sync by hand instead, disable **Git** in **Settings → Community plugins**. Or keep it on and set the intervals to `0`, then use the command palette (**Git: Commit-and-sync**) when you want.
+
+<!-- Source: /integrations/icloud -->
+
+# iCloud sync
+
+Obsidian on iPhone and iPad opens vaults stored in **iCloud Drive → Obsidian**. The reliable way to get your brain there is a **second clone** of its git repo in that folder, kept in sync by [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) on your Mac. Your phone reads it through iCloud and never runs git.
+
+## Why not just move the brain into iCloud?
+
+Putting the brain itself in iCloud Drive causes trouble:
+
+* iCloud syncs `.git` file by file, and can leave conflicted copies inside it that corrupt the repo.
+* `node_modules` and the qmd index (`.qmd/`) would be uploaded to iCloud and downloaded to your phone, which doesn't need them.
+* obsidian-git's mobile support is described by its author as very unstable, and it can't use the `rebase` sync method the vault ships with.
+
+A second clone avoids all three: its `.git` lives outside iCloud, it has no `node_modules` or index, and only your Mac runs git.
+
+## How it fits together
+
+* Your **agent** works in the brain as usual (`~/.claude-second-brain/<name>`) and pushes to the git remote.
+* **Obsidian on your Mac** opens the iCloud clone. obsidian-git there pulls the agent's changes, and commits and pushes anything you edit, including edits made on your phone.
+* **iCloud** copies the clone's notes to your iPhone and iPad.
+
+## Set it up
+
+On your Mac, with Obsidian installed on a device signed in to the same iCloud account (that creates the `iCloud~md~obsidian` folder):
+
+```bash
+ICLOUD=~/Library/Mobile\ Documents/iCloud~md~obsidian/Documents
+BRAIN="$(csb path)"                                   # or: csb path --brain <name>
+REMOTE="$(git -C "$BRAIN" remote get-url origin)"
+
+# Clone into iCloud, but keep the .git folder outside it
+git clone --separate-git-dir ~/.claude-second-brain/.icloud-git/my-brain "$REMOTE" "$ICLOUD/my-brain"
+```
+
+For a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) remote, the clone needs the brain's git token. Copy it from the brain's config before cloning, and save it in the clone afterwards:
+
+```bash
+HEADER="$(git -C "$BRAIN" config --get "http.$REMOTE.extraHeader")"
+git -c http.extraHeader="$HEADER" clone --separate-git-dir ~/.claude-second-brain/.icloud-git/my-brain "$REMOTE" "$ICLOUD/my-brain"
+git -C "$ICLOUD/my-brain" config "http.$REMOTE.extraHeader" "$HEADER"
+```
+
+When the token expires, run [`csb git-token`](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token) and copy the header again.
+
+Then:
+
+1. In Obsidian on your Mac, **Open folder as vault** and pick the clone in iCloud Drive → Obsidian. obsidian-git is already on.
+2. On your iPhone or iPad, open Obsidian and choose the vault from the iCloud list.
+3. On the phone, open **Settings → Git**, and under **Advanced** turn on **Disable on this device**. That setting is stored per device, so the Mac keeps syncing.
+
+## Tips
+
+* Edits on your phone reach git the next time your Mac is awake, iCloud has synced, and obsidian-git commits (5 minutes after the last change).
+* In Finder, right-click the clone and choose **Keep Downloaded**, so "Optimize Mac Storage" doesn't offload notes.
+* Don't turn on Obsidian Sync for this vault as well. Two sync systems on one vault fight over the same files.
+* Not on Apple devices? Clone the repo on each device instead, or use obsidian-git's mobile support (switch its sync method to **Merge**, and expect rough edges).
 
 <!-- Source: /cli -->
 
@@ -1101,496 +1582,6 @@ Displays help message.
 csb doctor --help
 ```
 
-<!-- Source: /guides/karpathy-llm-wiki -->
-
-# How do I set up Karpathy's LLM wiki with Obsidian and Claude Code?
-
-Run `npx claude-second-brain`. It creates a folder that is an Obsidian vault and a git repo, with the schema file, the folder layout, local search and the agent skills for Karpathy's LLM wiki already in place, so you can open Claude Code (or Codex, Cursor, Copilot) in it and ingest your first source.
-
-You can also build the same thing by hand. The rest of this page shows both ways and what each step does.
-
-## What the LLM wiki pattern is
-
-Andrej Karpathy published [LLM Wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), an "idea file" you paste into your coding agent. Instead of retrieving chunks of raw documents at question time (RAG), the agent reads each source once and keeps a persistent wiki of markdown pages up to date: source summaries, topic and entity pages, cross-links, and flagged contradictions. You pick the sources and ask the questions. The agent does the summarizing, cross-referencing and filing. Obsidian is where you read it.
-
-The pattern has three layers:
-
-| Layer | What it holds | Who writes it |
-| --- | --- | --- |
-| Raw sources | Articles, papers, notes, transcripts | You. The agent never edits them |
-| The wiki | Markdown pages with `[[wikilinks]]`, an index and a log | The agent |
-| The schema | `CLAUDE.md` (or `AGENTS.md`): page types, naming, workflows | You and the agent, over time |
-
-## Option 1: one command
-
-```bash
-npx claude-second-brain
-```
-
-This takes a few minutes and gives you:
-
-* **The folders**: `raw-sources/` (immutable inputs) and `wiki/` with `sources/`, `qa/`, `index.md`, `log.md` and `overview.md`. See [Wiki folder structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema).
-* **The schema**: a `CLAUDE.md` with page types (overview, topic, entity, source summary, Q\&A), YAML frontmatter, and the ingest, query and lint workflows. Codex and other agents read it through `AGENTS.md`.
-* **Agent skills** for the three operations Karpathy describes: [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) (ingest), [`/brain-search`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-search) (query) and [`/lint`](https://jessepinkman9900.github.io/claude-second-brain/skills/lint) (lint), plus [`/brain-remember`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-remember) to save what you learned in a coding session. They install for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and [other agents](https://jessepinkman9900.github.io/claude-second-brain/cli/skills#supported-agents).
-* **Local search** with [qmd](https://github.com/tobi/qmd), the hybrid BM25 and vector search engine the gist suggests once the index file stops being enough. Run `csb reindex` once to download the models (about 2 GB).
-* **Obsidian and git**: the folder opens as a vault, [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) is pre-configured, and setup can create a private [GitHub](https://jessepinkman9900.github.io/claude-second-brain/remotes/github) or [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) remote.
-
-Then:
-
-1. Open the folder in Obsidian (Open folder as vault).
-2. Save an article into `raw-sources/articles/` (the [Obsidian Web Clipper](https://obsidian.md/clipper) works well for this).
-3. Open your agent in the folder and run `/brain-ingest`.
-
-Full steps are in [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started).
-
-## Option 2: by hand
-
-If you want to understand every rule, or want a different layout:
-
-1. Make a folder, run `git init`, and open it as an Obsidian vault.
-2. Create `raw/` for sources and `wiki/` with an `index.md` and a `log.md`.
-3. Paste the [gist](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) into Claude Code and ask it to write a `CLAUDE.md` for your domain: page types, file naming, how to cite sources, and what to do on ingest, query and lint.
-4. Ingest 10 to 20 sources, read the pages it writes, and tighten the schema.
-5. Add search (qmd, or a small script) when the wiki outgrows the index file.
-
-This is a few hours of setup. claude-second-brain is this process already done, with the schema and skills it produced kept up to date by `csb upgrade`.
-
-## Limits
-
-* The agent costs tokens on every ingest. A long PDF can take a few minutes and a large part of a context window.
-* First-time `csb reindex` downloads about 2 GB of models, and embeddings run on your machine.
-* The wiki is only as good as your schema and your sources. Read the first pages the agent writes and correct the schema early.
-* This is a single-user, local-first setup. There is no hosted app, sharing, or multi-user editing beyond what git gives you.
-
-## Related
-
-* [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works)
-* [LLM wiki tools compared](https://jessepinkman9900.github.io/claude-second-brain/guides/llm-wiki-tools)
-* [Skills](https://jessepinkman9900.github.io/claude-second-brain/skills)
-
-<!-- Source: /guides/llm-wiki-tools -->
-
-# LLM wiki tools compared: claude-second-brain and alternatives
-
-Several open-source projects set up [Karpathy's LLM wiki](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f), where an AI coding agent maintains a cross-linked markdown wiki in an Obsidian vault. They split into two kinds: tools that **create a whole vault** (claude-second-brain, obsidian-wiki, Claudesidian) and **skill packs or protocol files** you add to your agent (NicholasSpisak/second-brain, nvk/llm-wiki). This page compares them from each project's own README, as of December 2026. All of them are MIT licensed.
-
-## At a glance
-
-| Tool | Install | What you get | Search |
-| --- | --- | --- | --- |
-| **claude-second-brain** | `npx claude-second-brain` | A new vault with the schema, skills, `git init` and obsidian-git set up, plus an optional private GitHub or Cloudflare Artifacts remote | qmd, set up for you |
-| [second-brain](https://github.com/NicholasSpisak/second-brain) (NicholasSpisak) | `npx skills add NicholasSpisak/second-brain` | Four skills; a `/second-brain` wizard creates the vault from inside your agent | qmd, optional |
-| [obsidian-wiki](https://github.com/Ar9av/obsidian-wiki) (Ar9av) | `pip install obsidian-wiki` | A Python CLI with 39 skills, a local web viewer, graph exports and MCP serving | QMD, optional |
-| [llm-wiki](https://github.com/nvk/llm-wiki) (nvk) | Claude Code or Codex plugin, or copy `AGENTS.md` | One wiki per topic, parallel research agents, bulk collection ingest | Done by the agent |
-| [Claudesidian](https://github.com/heyitsnoah/claudesidian) | `git clone` the starter vault | A PARA-organized vault with a setup wizard and skills, aimed at thinking and writing | Done by the agent |
-| DIY from the gist | Paste the gist into your agent | Whatever you and your agent build | Add qmd or a script later |
-
-All of them work with Claude Code and Codex. Most install as [Agent Skills](https://agentskills.io), so they also run in Cursor and other coding agents; llm-wiki covers other agents with a portable `AGENTS.md`.
-
-## When to pick which
-
-* **You want a working vault in one command, with search and git sync done**: claude-second-brain. Setup asks every question up front and then runs unattended, and `csb upgrade` brings an existing brain up to date when the template changes.
-* **You want to stay inside your agent and not install a CLI**: NicholasSpisak/second-brain. Its wizard runs as a skill.
-* **You want a browser viewer, graph exports, or to serve the vault over MCP**: obsidian-wiki.
-* **You research many separate topics and want each one isolated, with parallel research agents**: nvk/llm-wiki.
-* **You mostly write and think in your vault, and want PARA folders rather than a source-and-wiki split**: Claudesidian.
-* **You want to learn the pattern and own every rule**: build it from the gist. See [option 2 here](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki#option-2-by-hand).
-
-## What claude-second-brain does differently
-
-* **The vault is the git repo.** History, review of every agent edit, and access from cloud agents and phones come from git, not from a sync service. See [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works).
-* **Search is part of the setup.** qmd collections are registered on create, and the skills call qmd through the CLI, so search works the same from any folder.
-* **Skills install once for every agent.** One copy in `~/.agents/skills`, symlinked into each agent's skills folder. See [`csb skills`](https://jessepinkman9900.github.io/claude-second-brain/cli/skills).
-* **It is a template you can upgrade.** [`csb upgrade`](https://jessepinkman9900.github.io/claude-second-brain/cli/upgrade) updates the schema, skills and scripts in an existing brain to the latest release, and keeps the files you edited unless you choose the new version.
-
-## Limits of claude-second-brain
-
-* It needs Node 22 and pnpm 10 (or it installs them with mise), and about 2 GB for the local search models.
-* There is no web viewer or MCP server. You read the wiki in Obsidian or on your git host.
-* One schema ships with it. You can edit `CLAUDE.md`, and `csb upgrade` keeps your version, but then you merge later schema changes yourself.
-
-## Related
-
-* [How do I set up Karpathy's LLM wiki?](https://jessepinkman9900.github.io/claude-second-brain/guides/karpathy-llm-wiki)
-* [Getting started](https://jessepinkman9900.github.io/claude-second-brain/getting-started)
-
-<!-- Source: /concepts/how-it-works -->
-
-# How it works
-
-Sources go in on the left, your agent synthesizes them into the wiki, qmd indexes every page into a local hybrid search index, and git makes the whole vault editable from Obsidian and your agent on any device.
-
-Articles, PDFs and notes go in, alongside your Obsidian vault and git remote; your brain (the wiki plus its qmd index) sits in the middle; Claude Code, Codex, Cursor, GitHub Copilot and Gemini all read and maintain it. Set it up once. Every agent you use reads the same wiki, ingests new sources with /brain-ingest and answers with /brain-search.
-
-**Your sources:**
-
-* Articles
-* PDFs
-* Notes
-* Obsidian
-* Git
-
-**In the middle:** Your brain (wiki + qmd)
-
-**Your agents:**
-
-* Claude Code
-* Codex
-* Cursor
-* Copilot
-* Gemini
-
-## The ingest loop, zoomed in
-
-```
-┌──────────────────┐    ┌──────────────────┐    ┌──────────────────┐
-│ Drop in a source │    │ /brain-ingest    │    │ Wiki grows       │
-│                  │    │                  │    │                  │
-│ · article        │───▶│ reads + extracts │───▶│ · cross-linked   │
-│ · PDF            │    │ key knowledge    │    │ · contradictions │
-│ · personal note  │    │                  │    │   flagged        │
-│                  │    │                  │    │ · syntheses      │
-└──────────────────┘    └──────────────────┘    └──────────────────┘
-```
-
-Query it anytime with `/brain-search`. Get answers with inline `[[wiki/page]]` citations, not a list of files.
-
-## Directory layout
-
-```
-my-brain/
-├── CLAUDE.md              ← The schema. Your agent reads this every session.
-├── raw-sources/           ← Your raw inputs. The agent never modifies these.
-│   ├── articles/
-│   ├── pdfs/
-│   └── personal/
-├── wiki/                  ← The agent owns this entirely.
-│   ├── index.md
-│   ├── log.md
-│   ├── overview.md
-│   ├── sources/
-│   └── qa/
-└── scripts/qmd/           ← Semantic search setup and re-indexing
-```
-
-<!-- Source: /concepts/schema -->
-
-# Wiki schema
-
-The authoritative schema lives in [CLAUDE.md](https://github.com/jessepinkman9900/claude-second-brain/blob/main/CLAUDE.md) — your agent reads it at the start of every session (agents that look for `AGENTS.md` are pointed to it). This page is a readable summary.
-
-## Page types
-
-| Type | File | Purpose |
-| --- | --- | --- |
-| `overview` | `wiki/overview.md` | Evolving high-level synthesis |
-| `topic` | `wiki/[concept].md` | A concept, domain, or idea |
-| `entity` | `wiki/[name].md` | A person, tool, company, or project |
-| `source-summary` | `wiki/sources/[slug].md` | One page per ingested source, including `conversation-YYYY-MM-DD-[slug].md` pages saved by `/brain-remember` |
-| `qa` | `wiki/qa/[slug].md` | Filed answers to notable queries |
-
-Plus two admin pages: `wiki/index.md` (master index) and `wiki/log.md` (running activity log). Each ingest entry in the log ends with a `source: <path> | hash: <sha256-12>` line, which `/brain-ingest` reads to skip sources that are already ingested and unchanged.
-
-## Frontmatter
-
-Every wiki page has YAML frontmatter:
-
-```yaml
----
-type: overview | topic | entity | source-summary | qa | admin
-tags: [tag1, tag2]
-sources: ["[[wiki/sources/source-slug]]"]
-related: ["[[wiki/related-page]]"]
-updated: YYYY-MM-DD
----
-```
-
-## Naming conventions
-
-* **File names** — kebab-case, all lowercase. `machine-learning-ops.md`, not `MachineLearningOps.md`.
-* **Links** — always Obsidian `[[wikilinks]]` for internal cross-references. Full paths from vault root: `[[wiki/distributed-systems]]`.
-* **Sections** — `##` for top-level, `###` for subsections.
-* **Contradictions** — flagged with a `> [!WARNING] Contradiction` callout. Both claims and their sources are stated.
-* **Uncertainty** — claims the model isn't sure about are marked with `[?]` inline.
-
-## Directory layout
-
-```
-my-brain/
-├── CLAUDE.md              ← The schema
-├── raw-sources/           ← Immutable raw inputs
-│   ├── articles/
-│   ├── pdfs/
-│   └── personal/
-└── wiki/                  ← Agent-owned knowledge base
-    ├── index.md
-    ├── log.md
-    ├── overview.md
-    ├── sources/
-    └── qa/
-```
-
-## Hard rules
-
-1. Nothing in `raw-sources/` is ever modified — they are immutable raw inputs. The one write allowed is saving a fetched URL there as a new file during ingest.
-2. Only `wiki/` is owned by the agent; the rest of the vault is untouched.
-3. `wiki/log.md` is append-only, never overwritten.
-4. One source summary per ingested source in `wiki/sources/` — never merged.
-5. Every wiki page has frontmatter with at least `type` and `updated`.
-6. Cross-link aggressively — if a topic has (or should have) a page, link it with `[[wiki/page]]`.
-7. Pages are **synthesis**, not transcription.
-
-<!-- Source: /remotes/github -->
-
-# GitHub remote
-
-GitHub is the default Git backend for claude-second-brain. Your vault is stored as a private GitHub repository — you get version history, access from any device, and Obsidian mobile sync via the bundled Git plugin.
-
-## Prerequisites
-
-* A [GitHub account](https://github.com/join)
-* [`gh` CLI](https://cli.github.com/) — used for authentication and repo creation during setup
-
-## Setup (automatic)
-
-When you run `npx claude-second-brain` and select **GitHub** as your remote, the CLI handles everything:
-
-1. Checks `gh auth status` — runs `gh auth login` if not authenticated
-2. Creates a private repo: `gh repo create <name> --private --source=. --remote=origin --push`
-3. Pushes the initial commit
-
-## Manual setup
-
-If you skipped GitHub during setup, or `gh` wasn't installed, connect it manually:
-
-```bash
-# With gh CLI
-gh repo create my-brain --private --source=. --remote=origin --push
-
-# Without gh CLI
-git remote add origin https://github.com/you/my-brain.git
-git push -u origin main
-```
-
-## Syncing from Obsidian
-
-The vault ships with [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) enabled, so Obsidian commits, pulls and pushes on a schedule.
-
-For iPhone and iPad, see [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud).
-
-<!-- Source: /remotes/cloudflare-artifacts -->
-
-# Cloudflare Artifacts remote
-
-[Cloudflare Artifacts](https://developers.cloudflare.com/artifacts/) is a git-compatible object storage remote. It's a good choice if you don't want to use GitHub — your vault data stays on Cloudflare's infrastructure and never touches GitHub.
-
-## Prerequisites
-
-* A [Cloudflare account](https://dash.cloudflare.com/sign-up) on the **Workers Paid** plan (required for Artifacts)
-* Either `wrangler login` (the CLI runs it for you and requests `artifacts:write`), or `CLOUDFLARE_API_TOKEN` set to an [API token](https://developers.cloudflare.com/fundamentals/api/get-started/create-token/) with **Artifacts › Read** and **Artifacts › Edit**
-* If your login can see more than one account, set `CLOUDFLARE_ACCOUNT_ID` (or pick it when prompted)
-* `wrangler` CLI — if not installed, the setup wizard falls back to `npx wrangler` automatically
-
-## Setup (automatic)
-
-When you run `npx claude-second-brain` and select **Cloudflare Artifacts** as your remote, the CLI handles everything:
-
-1. Checks wrangler auth (logs you in and requests the `artifacts:write` scope if needed)
-2. Resolves your account ID and creates a new Artifacts repo via the [Artifacts REST API](https://developers.cloudflare.com/artifacts/api/rest-api/) (`api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/artifacts/…`)
-3. Runs `git remote add origin <remote-url>`
-4. Pushes the initial commit
-5. Mints a 90-day git token and saves it in the vault's `.git/config`, so `git push` / `git pull` just work
-
-## Manual setup
-
-If you skipped Cloudflare Artifacts during setup, or setup failed, you can connect an existing brain by hand. These are the same [REST API](https://developers.cloudflare.com/artifacts/api/rest-api/) calls the CLI makes:
-
-```bash
-# 1. Credentials: a wrangler login token (or your own CLOUDFLARE_API_TOKEN) and your account ID
-export CLOUDFLARE_API_TOKEN="${CLOUDFLARE_API_TOKEN:-$(npx wrangler auth token)}"
-export CLOUDFLARE_ACCOUNT_ID=<your-account-id>   # shown by `npx wrangler whoami`
-API=https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/artifacts
-
-# 2. Create the namespace (skip if it already exists)
-curl -s -X POST "$API/namespaces" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"namespace":"default"}'
-
-# 3. Create the repo. The response's result.remote is the git URL and result.token a 24-hour push token
-curl -s -X POST "$API/namespaces/default/repos" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
-  -d '{"name":"my-brain","default_branch":"main"}'
-
-# 4. From the vault root: add the remote and push with that token
-git remote add origin <result.remote>   # https://<ACCOUNT_ID>.artifacts.cloudflare.net/git/default/my-brain.git
-git -c http.extraHeader="Authorization: Bearer <result.token>" push -u origin main
-
-# 5. Save a 90-day token so plain git push / git pull (and obsidian-git) work
-csb git-token my-brain
-```
-
-To remove the repo later: `curl -X DELETE "$API/namespaces/default/repos/my-brain" -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN"`.
-
-## Renewing the git token
-
-Artifacts git tokens expire (csb mints them for 90 days; Cloudflare allows up to 1 year). When `git push` or `git pull` starts failing with an auth error, renew it:
-
-```bash
-csb git-token            # default brain
-csb git-token my-brain   # a specific brain
-```
-
-This mints a new repo-scoped token with your wrangler login (or `CLOUDFLARE_API_TOKEN`) and stores it for the brain's remote as `http.<remote>.extraHeader` in the vault's `.git/config` — local only, never committed. Plain `git push` / `git pull` (and obsidian-git) work again until it expires.
-
-Options: `--ttl <duration>` for a different lifetime (seconds, or `12h`, `90d`, `1y`; max 1 year), `--read` for a read-only token, `--print` to print the token instead of saving it (e.g. for another machine: `git -c http.extraHeader="Authorization: Bearer $(csb git-token --print)" pull`).
-
-## Namespace
-
-During setup, the CLI asks for an **Artifacts namespace** (default: `default`). Namespaces scope repos within your Cloudflare account — useful if you manage multiple projects. For personal use, the default is fine.
-
-## If setup fails
-
-If the repo can't be created or the first push fails, the CLI still creates the brain locally but says so in a warning, lists the fix in **Next steps**, and exits non-zero. A `403` / `Authentication error` usually means Artifacts isn't enabled on the account (Workers Paid plan), the token is missing the Artifacts permission, or `CLOUDFLARE_ACCOUNT_ID` points at another account. A `404` / `Namespace is not active` means the namespace was deleted; the CLI recreates it and retries automatically, and if that still fails, wait a minute (deletion can take a moment to finish) or pick another namespace. Fix it, then `csb rm <name>` and re-run, or add any other git remote by hand.
-
-<!-- Source: /integrations/obsidian -->
-
-# Obsidian
-
-Every brain is an [Obsidian](https://obsidian.md) vault. There's nothing to import: open the folder and the wiki your agent maintains is there, with working links, backlinks and graph view.
-
-## Open your brain
-
-1. Find the brain's folder: `csb path` (for example `~/.claude-second-brain/my-brain`).
-2. In Obsidian, choose **Open folder as vault** and pick that folder.
-3. Trust the vault's plugins when Obsidian asks, so the bundled [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) plugin can run.
-
-## What's preconfigured
-
-The vault ships with a `.obsidian/` folder, so a fresh brain opens ready to use:
-
-* **Core plugins on**: file explorer, search, quick switcher, graph view, backlinks, outgoing links, tags, properties, page preview, outline, daily notes, templates, bookmarks, canvas and file recovery.
-* **Community plugin**: [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git), set to commit, pull and push on its own.
-* **Obsidian Sync and Publish off**: the brain syncs through git, and optionally [iCloud](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud) for your phone. Don't turn on Obsidian Sync as well: two sync systems on one vault fight over the same files.
-* **Per-device state ignored**: `.obsidian/workspace.json` (open tabs and panes) is in `.gitignore`, so each device keeps its own layout without sync conflicts.
-
-## How the wiki looks in Obsidian
-
-The schema in `CLAUDE.md` is written for Obsidian:
-
-* Agents link pages with `[[wiki/page]]` wikilinks, so **backlinks** and **graph view** show how topics, entities and sources connect.
-* Every wiki page has YAML frontmatter (`type`, `tags`, `sources`, `related`, `updated`), which shows up in the **properties** panel and the **tag pane**.
-* Contradictions are `> [!WARNING] Contradiction` callouts, which Obsidian renders as warning boxes.
-
-See [Wiki Folder Structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema) for the page types and frontmatter.
-
-## Who edits what
-
-* `wiki/` belongs to your agent. Read it in Obsidian, but let the agent write it, so the index, log and cross-links stay consistent.
-* `raw-sources/` is where you drop articles, PDFs and notes for the agent to ingest. Agents never change it.
-* Anything else you keep in the vault (daily notes, ideas, …) is yours. Agents never touch it.
-
-<!-- Source: /integrations/obsidian-git -->
-
-# obsidian-git
-
-Every vault ships with the [obsidian-git](https://github.com/Vinzent03/obsidian-git) community plugin installed and enabled. While Obsidian is open, it commits your changes and syncs them with the brain's git remote ([GitHub](https://jessepinkman9900.github.io/claude-second-brain/remotes/github) or [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts)). Changes your agent pushes from another machine show up in Obsidian without a manual `git pull`.
-
-## Default settings
-
-The plugin's settings live in `.obsidian/plugins/obsidian-git/data.json`:
-
-| Setting | Value | What it does |
-|---|---|---|
-| Auto commit-and-sync interval | 5 minutes | Commits every change, then pulls and pushes |
-| Auto commit after file change | on | The 5-minute timer starts after you stop editing |
-| Auto pull interval | 5 minutes | Pulls from the remote |
-| Pull on startup | on | Pulls when Obsidian opens the vault |
-| Pull before push | on | Avoids rejected pushes |
-| Sync method | rebase | Keeps history linear |
-| Commit message | `vault backup: {{date}}` | Used for automatic commits |
-
-Change any of these in **Settings → Community plugins → Git**.
-
-## Authentication
-
-On desktop, obsidian-git uses the vault's own git config, so it works wherever `git push` works in a terminal:
-
-* **GitHub**: your usual git credentials (`gh auth login` sets these up).
-* **Cloudflare Artifacts**: the token setup saves in `.git/config`. It lasts 90 days. When pushes start failing, run [`csb git-token`](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token).
-
-## On iPhone and iPad
-
-obsidian-git does run on mobile, but its author describes mobile support as very unstable, and it can't use the `rebase` sync method the vault ships with (switch to **Merge** under **Settings → Git** if you try it). For phones and tablets, use [iCloud sync](https://jessepinkman9900.github.io/claude-second-brain/integrations/icloud) instead, and turn on **Disable on this device** under **Settings → Git → Advanced** on the phone. That setting is stored per device.
-
-## Working alongside your agent
-
-Your agent and obsidian-git commit to the same repository. That's fine as long as both pull before they push, which obsidian-git does by default. [`/brain-ingest`](https://jessepinkman9900.github.io/claude-second-brain/skills/brain-ingest) commits each ingest on its own but doesn't push, so obsidian-git's next sync pushes it. Other skills don't commit, so obsidian-git's automatic commits pick up their edits.
-
-* After an ingest, wait for obsidian-git's next sync, or push from the agent's session.
-* If a rebase stops on a conflict, obsidian-git shows an error notice. Fix it in a terminal (`git status`, resolve, `git rebase --continue`), or ask your agent to do it.
-
-## Turn it off
-
-To sync by hand instead, disable **Git** in **Settings → Community plugins**. Or keep it on and set the intervals to `0`, then use the command palette (**Git: Commit-and-sync**) when you want.
-
-<!-- Source: /integrations/icloud -->
-
-# iCloud sync
-
-Obsidian on iPhone and iPad opens vaults stored in **iCloud Drive → Obsidian**. The reliable way to get your brain there is a **second clone** of its git repo in that folder, kept in sync by [obsidian-git](https://jessepinkman9900.github.io/claude-second-brain/integrations/obsidian-git) on your Mac. Your phone reads it through iCloud and never runs git.
-
-## Why not just move the brain into iCloud?
-
-Putting the brain itself in iCloud Drive causes trouble:
-
-* iCloud syncs `.git` file by file, and can leave conflicted copies inside it that corrupt the repo.
-* `node_modules` and the qmd index (`.qmd/`) would be uploaded to iCloud and downloaded to your phone, which doesn't need them.
-* obsidian-git's mobile support is described by its author as very unstable, and it can't use the `rebase` sync method the vault ships with.
-
-A second clone avoids all three: its `.git` lives outside iCloud, it has no `node_modules` or index, and only your Mac runs git.
-
-## How it fits together
-
-* Your **agent** works in the brain as usual (`~/.claude-second-brain/<name>`) and pushes to the git remote.
-* **Obsidian on your Mac** opens the iCloud clone. obsidian-git there pulls the agent's changes, and commits and pushes anything you edit, including edits made on your phone.
-* **iCloud** copies the clone's notes to your iPhone and iPad.
-
-## Set it up
-
-On your Mac, with Obsidian installed on a device signed in to the same iCloud account (that creates the `iCloud~md~obsidian` folder):
-
-```bash
-ICLOUD=~/Library/Mobile\ Documents/iCloud~md~obsidian/Documents
-BRAIN="$(csb path)"                                   # or: csb path --brain <name>
-REMOTE="$(git -C "$BRAIN" remote get-url origin)"
-
-# Clone into iCloud, but keep the .git folder outside it
-git clone --separate-git-dir ~/.claude-second-brain/.icloud-git/my-brain "$REMOTE" "$ICLOUD/my-brain"
-```
-
-For a [Cloudflare Artifacts](https://jessepinkman9900.github.io/claude-second-brain/remotes/cloudflare-artifacts) remote, the clone needs the brain's git token. Copy it from the brain's config before cloning, and save it in the clone afterwards:
-
-```bash
-HEADER="$(git -C "$BRAIN" config --get "http.$REMOTE.extraHeader")"
-git -c http.extraHeader="$HEADER" clone --separate-git-dir ~/.claude-second-brain/.icloud-git/my-brain "$REMOTE" "$ICLOUD/my-brain"
-git -C "$ICLOUD/my-brain" config "http.$REMOTE.extraHeader" "$HEADER"
-```
-
-When the token expires, run [`csb git-token`](https://jessepinkman9900.github.io/claude-second-brain/cli/git-token) and copy the header again.
-
-Then:
-
-1. In Obsidian on your Mac, **Open folder as vault** and pick the clone in iCloud Drive → Obsidian. obsidian-git is already on.
-2. On your iPhone or iPad, open Obsidian and choose the vault from the iCloud list.
-3. On the phone, open **Settings → Git**, and under **Advanced** turn on **Disable on this device**. That setting is stored per device, so the Mac keeps syncing.
-
-## Tips
-
-* Edits on your phone reach git the next time your Mac is awake, iCloud has synced, and obsidian-git commits (5 minutes after the last change).
-* In Finder, right-click the clone and choose **Keep Downloaded**, so "Optimize Mac Storage" doesn't offload notes.
-* Don't turn on Obsidian Sync for this vault as well. Two sync systems on one vault fight over the same files.
-* Not on Apple devices? Clone the repo on each device instead, or use obsidian-git's mobile support (switch its sync method to **Merge**, and expect rough edges).
-
 <!-- Source: /skills -->
 
 # Skills
@@ -1791,6 +1782,25 @@ Scope: vault-local, installed at `.claude/skills/lint/SKILL.md` and copied into 
 <!-- Source: /changelog -->
 
 # Changelog
+
+## csb@1.4.1 (2026-12-03)
+
+Ctrl-C now really cancels csb commands, and the docs site gets a changelog, a tighter homepage and a reordered sidebar.
+
+### CLI
+
+* Pressing Ctrl-C at any prompt or spinner now stops the command with "Cancelled." and exit code 130. Before, it exited 0, and some prompts (`csb upgrade` apply and conflict choices, global skill updates, the Cloudflare account pick) treated a cancel as "skip" and kept going. Answering "no" at `csb rm`'s confirm still exits 0.
+
+### Docs
+
+* New [changelog](https://jessepinkman9900.github.io/claude-second-brain/changelog) page, built from GitHub Releases.
+* The [homepage](https://jessepinkman9900.github.io/claude-second-brain/) has a smaller headline and less text before "How this is different", with the diagram after the text.
+* The sidebar opens with Introduction, Getting Started, [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works) and [Wiki Folder Structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema). [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/cli) now sits between Integrations and Skills.
+* New drawn icons for sources and the copy button, plus answer-engine fixes (page titles, descriptions, structured data) from an audit.
+
+### Maintenance
+
+* The docs toolchain pins `cross-spawn` to ^7.1.0 for a Windows command-injection advisory. It is a dev dependency, so the published package is unaffected.
 
 ## csb@1.4.0 (2026-11-30)
 

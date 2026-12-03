@@ -1,5 +1,24 @@
 # Changelog
 
+## csb@1.4.1 (2026-12-03)
+
+Ctrl-C now really cancels csb commands, and the docs site gets a changelog, a tighter homepage and a reordered sidebar.
+
+### CLI
+
+* Pressing Ctrl-C at any prompt or spinner now stops the command with "Cancelled." and exit code 130. Before, it exited 0, and some prompts (`csb upgrade` apply and conflict choices, global skill updates, the Cloudflare account pick) treated a cancel as "skip" and kept going. Answering "no" at `csb rm`'s confirm still exits 0.
+
+### Docs
+
+* New [changelog](https://jessepinkman9900.github.io/claude-second-brain/changelog) page, built from GitHub Releases.
+* The [homepage](https://jessepinkman9900.github.io/claude-second-brain/) has a smaller headline and less text before "How this is different", with the diagram after the text.
+* The sidebar opens with Introduction, Getting Started, [How it works](https://jessepinkman9900.github.io/claude-second-brain/concepts/how-it-works) and [Wiki Folder Structure](https://jessepinkman9900.github.io/claude-second-brain/concepts/schema). [CLI Reference](https://jessepinkman9900.github.io/claude-second-brain/cli) now sits between Integrations and Skills.
+* New drawn icons for sources and the copy button, plus answer-engine fixes (page titles, descriptions, structured data) from an audit.
+
+### Maintenance
+
+* The docs toolchain pins `cross-spawn` to ^7.1.0 for a Windows command-injection advisory. It is a dev dependency, so the published package is unaffected.
+
 ## csb@1.4.0 (2026-11-30)
 
 Save what you work out in a conversation, not only what you read. Plus idempotent ingest, a lint script, and commands to create, upgrade, lint and reindex brains.
