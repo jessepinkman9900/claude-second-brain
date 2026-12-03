@@ -124,6 +124,9 @@ describe('makeHead', () => {
     assert.equal(revived('/cli', {}).canonical, `${SITE}/cli`)
   })
 
+  const beacon = (tags) => tags.script.filter((s) => s.src === 'https://static.cloudflareinsights.com/beacon.min.js')
+  const jsonLdScripts = (tags) => tags.script.filter((s) => s.type === 'application/ld+json')
+
   it('sets canonical, og:url, keywords and a Markdown alternate on every page', () => {
     const tags = head('/skills/lint', { frontmatter: {} })
     assert.equal(tags.base, false)
@@ -133,21 +136,34 @@ describe('makeHead', () => {
     assert.deepEqual(tags.link, [
       { rel: 'alternate', type: 'text/markdown', href: `${SITE}/skills/lint.md` },
     ])
-    assert.equal(tags.script, undefined)
+    assert.equal(tags.meta['msvalidate.01'], '844C45EBBCA5768A3CA2DA1246309477')
+    assert.equal(tags.meta['google-site-verification'], 'sbcNc8ikfev72VKiEYOW4p9uE0OyQofp7a8YqQItR9k')
+    assert.equal(jsonLdScripts(tags).length, 0)
+  })
+
+  it('loads the Cloudflare Web Analytics beacon on every page', () => {
+    for (const tags of [head('/skills/lint', { frontmatter: {} }), head('/', { frontmatter: {} }), head('/', {})]) {
+      const [script, ...rest] = beacon(tags)
+      assert.equal(rest.length, 0)
+      assert.equal(script.type, 'module')
+      // async lets React hoist the script into <head> and render it once.
+      assert.equal(script.async, true)
+      assert.equal(script['data-cf-beacon'], '{"token": "76555a32454e49c98c1c9cca08a8540b"}')
+    }
   })
 
   it('adds one SoftwareApplication JSON-LD script on the homepage', () => {
     const tags = head('/', { frontmatter: { description: 'page desc' } })
     assert.equal(tags.canonical, `${SITE}/`)
     assert.equal(tags.link[0].href, `${SITE}/index.md`)
-    assert.equal(tags.script.length, 1)
-    assert.equal(tags.script[0].type, 'application/ld+json')
-    assert.equal(tags.script[0].innerHTML['@type'], 'SoftwareApplication')
-    assert.equal(tags.script[0].innerHTML.description, 'page desc')
+    const scripts = jsonLdScripts(tags)
+    assert.equal(scripts.length, 1)
+    assert.equal(scripts[0].innerHTML['@type'], 'SoftwareApplication')
+    assert.equal(scripts[0].innerHTML.description, 'page desc')
   })
 
   it('skips JSON-LD when called without page frontmatter (avoids duplicates)', () => {
-    assert.equal(head('/', {}).script, undefined)
+    assert.equal(jsonLdScripts(head('/', {})).length, 0)
   })
 })
 
