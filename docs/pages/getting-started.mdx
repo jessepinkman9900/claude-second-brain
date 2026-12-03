@@ -34,6 +34,16 @@ Every question is asked up front, so the rest of setup runs unattended.
 
 Creates the brain at `~/.claude-second-brain/my-brain/`, registers it in `~/.claude-second-brain/config.toml`, runs `pnpm install` (using your system pnpm 10+, or mise to fetch node + pnpm if it's missing), registers the qmd collections, installs the skills for the agents you picked, and runs `git init`.
 
+### Let your agent set it up
+
+Setup also runs without a terminal, so a coding agent can do it for you. With no TTY it skips the git remote, registers the qmd collections, and installs the skills for Claude Code plus every agent it detects (pass `--agent` to choose). Paste this into Claude Code, Codex, Cursor or any agent that can run shell commands:
+
+```text
+Set up claude-second-brain for me (https://jessepinkman9900.github.io/claude-second-brain/llms.txt).
+Run `npx claude-second-brain create my-brain`, then `npx claude-second-brain reindex my-brain`
+(it downloads about 2 GB of models once). Tell me the vault path when it's done.
+```
+
 ## Step 2 — Generate vector embeddings
 
 ```bash

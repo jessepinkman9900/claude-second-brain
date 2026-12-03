@@ -15,6 +15,7 @@ export const KEYWORDS = [
   'claude-second-brain',
   'personal knowledge base',
   'cross-linked wiki',
+  'LLM wiki',
   'Obsidian',
   'Claude Code',
   'Codex',
@@ -75,7 +76,7 @@ export function formatLlmsIndex(index, site) {
   const out = [
     `# ${PRODUCT_NAME}`,
     '',
-    `> ${PRODUCT_NAME} is an open-source CLI (\`npx claude-second-brain\`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd.`,
+    `> ${PRODUCT_NAME} is an open-source CLI (\`npx claude-second-brain\`) that scaffolds a personal knowledge base: a git repository that is also an Obsidian vault, where your AI coding agent (Claude Code, Codex, Cursor, GitHub Copilot, and others) reads your sources and maintains a cross-linked wiki, searchable locally with qmd. It is a ready-made setup of Andrej Karpathy's LLM wiki pattern.`,
     '',
     'It is not a RAG system or a chatbot over your notes. The agent follows a schema file (`CLAUDE.md`, also reached through `AGENTS.md`) and a set of Agent Skills (`/brain-ingest`, `/brain-remember`, `/brain-search`, `/brain-refresh`, `/brain-rebuild`, `/lint`) to summarize sources, update topic and entity pages, flag contradictions, and answer questions with citations. Every page below is also available as Markdown at the linked `.md` URL, and the whole site is in one file at `llms-full.txt`.',
     '',
