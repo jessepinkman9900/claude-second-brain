@@ -128,7 +128,9 @@ export function homepageJsonLd({ site, version, description }) {
  *
  * Every page gets a canonical URL, og:url, keywords, and a
  * `<link rel="alternate" type="text/markdown">` pointing at its .md export.
- * The homepage also gets SoftwareApplication JSON-LD.
+ * The homepage also gets SoftwareApplication JSON-LD. The msvalidate.01 and
+ * google-site-verification tags verify the site in Bing Webmaster Tools and
+ * Google Search Console.
  */
 export function makeHead({ site, keywords = KEYWORDS, jsonLd }) {
   const data = JSON.stringify({ site, keywords: keywords.join(', '), jsonLd })
@@ -142,7 +144,7 @@ const url = route === '/' ? d.site + '/' : d.site + route;
 const tags = {
   base: false,
   canonical: url,
-  meta: { ogUrl: url, keywords: d.keywords },
+  meta: { ogUrl: url, keywords: d.keywords, 'msvalidate.01': '844C45EBBCA5768A3CA2DA1246309477', 'google-site-verification': 'sbcNc8ikfev72VKiEYOW4p9uE0OyQofp7a8YqQItR9k' },
   link: [{ rel: 'alternate', type: 'text/markdown', href: d.site + (route === '/' ? '/index' : route) + '.md' }],
 };
 const fm = context && context.frontmatter;
