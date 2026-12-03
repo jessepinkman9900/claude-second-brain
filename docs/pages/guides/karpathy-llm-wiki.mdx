@@ -30,8 +30,8 @@ npx claude-second-brain
 This takes a few minutes and gives you:
 
 - **The folders**: `raw-sources/` (immutable inputs) and `wiki/` with `sources/`, `qa/`, `index.md`, `log.md` and `overview.md`. See [Wiki folder structure](/concepts/schema).
-- **The schema**: a `CLAUDE.md` with page types (overview, topic, entity, source summary, Q&A), YAML frontmatter, and the ingest, query and lint workflows. Codex and other agents read it through `AGENTS.md`.
-- **Agent skills** for the three operations Karpathy describes: [`/brain-ingest`](/skills/brain-ingest) (ingest), [`/brain-search`](/skills/brain-search) (query) and [`/lint`](/skills/lint) (lint), plus [`/brain-remember`](/skills/brain-remember) to save what you learned in a coding session. They install for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and [other agents](/cli/skills#supported-agents).
+- **The schema**: a `CLAUDE.md` with page types (overview, topic, entity, source summary, Q&A), YAML frontmatter and the wiki's rules. Codex and other agents read it through `AGENTS.md`.
+- **One agent skill**, [second-brain](/skills/second-brain), for the three operations Karpathy describes (ingest, query and lint), plus remembering what you learned in a coding session. It works through the [csb MCP tools](/cli/mcp) and installs for Claude Code, Codex, Cursor, GitHub Copilot, Gemini CLI and [other agents](/cli/skills#supported-agents).
 - **Local search** with [qmd](https://github.com/tobi/qmd), the hybrid BM25 and vector search engine the gist suggests once the index file stops being enough. Run `csb reindex` once to download the models (about 2 GB).
 - **Obsidian and git**: the folder opens as a vault, [obsidian-git](/integrations/obsidian-git) is pre-configured, and setup can create a private [GitHub](/remotes/github) or [Cloudflare Artifacts](/remotes/cloudflare-artifacts) remote.
 
@@ -39,7 +39,7 @@ Then:
 
 1. Open the folder in Obsidian (Open folder as vault).
 2. Save an article into `raw-sources/articles/` (the [Obsidian Web Clipper](https://obsidian.md/clipper) works well for this).
-3. Open your agent in the folder and run `/brain-ingest`.
+3. Open your agent and say "ingest this" with the file's path.
 
 Full steps are in [Getting started](/getting-started).
 
